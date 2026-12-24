@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+.env*
+!.env.example
+.netlify/
+*.db
+*.sqlite*
+*.pem
+*.key
+/A4-Review/

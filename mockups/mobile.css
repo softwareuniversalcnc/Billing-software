@@ -1,0 +1,188 @@
+#phoneBar,#phoneHead,#phoneSteps{display:none}
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:#f3f6f9}
+ body>header{display:block;height:auto;padding:env(safe-area-inset-top) 16px 0}
+ header>:not(#phoneHead),main>#mobile,main>.row:first-of-type,main>p:first-of-type,main>br{display:none!important}
+ #phoneHead{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0}
+ #phoneHead b{background:#65dfbf;color:#112c42;padding:6px 8px;letter-spacing:-1px;border-radius:10px;font-size:17px}
+ #phoneHead strong{font-size:19px;line-height:1.2;letter-spacing:-.35px}
+ #layout{min-width:0;min-height:0}
+ main{padding:0 14px 26px;overflow:auto;overscroll-behavior:contain;scroll-padding-top:72px}
+ #phoneBar{display:flex;background:white;border-top:1px solid #d9e2e9;padding:5px 4px calc(5px + env(safe-area-inset-bottom));justify-content:space-around}
+ #phoneBar button{border:0;flex-direction:column;gap:3px;padding:6px 5px;min-width:20%;color:#52657a;font-size:12px}
+ #phoneBar svg{width:22px;height:22px}
+ #phoneBar .active{background:#e5f7f1;color:#006655}
+ #phoneSteps{display:flex;position:sticky;top:0;z-index:4;background:#f3f6f9;padding:10px 0;gap:6px}
+ #phoneSteps button{font-size:13px;font-weight:600;background:white;flex:1;padding:4px;border-color:#dbe3eb;gap:5px}
+ #phoneSteps span{background:#e2f6f0;color:#006558;border-radius:50%;min-width:21px;line-height:21px}
+ #phoneSteps button:focus{border-color:#008673}
+ main:has(input:focus) #phoneSteps{position:static}
+ main form>section:first-child{margin:0}
+ main section,dialog{padding:16px;margin-top:14px;border-radius:16px}
+ main section h2{font-size:18px;line-height:1.3;letter-spacing:-.25px}
+ main h2 i{display:none}
+ body .grid,body #summary .grid{grid-template-columns:minmax(0,1fr);gap:15px;margin-top:16px}
+ .grid:empty{display:none}
+ body label{font-size:14px;line-height:1.4}
+ body input:not([type=checkbox]),body select,body #taxPanel .currency input{font-size:16px;min-width:0;min-height:47px;max-width:100%;padding:11px 12px;border-radius:10px}
+ body input[type=date]{appearance:none;text-align:left}
+ body input[readonly]{background:#f2f6fa;color:#40566a}
+ body button,body .link,body #taxPanel button{min-height:44px;white-space:normal}
+ body input[type=checkbox]{width:24px;height:24px}
+ .hint,#draft,.balance,.row,td,dialog p{overflow-wrap:anywhere}
+ #info .hint{font-size:13px;line-height:1.7;margin-top:12px;padding:10px 12px}
+ .billing details{margin-top:6px}
+ .billing summary{line-height:44px}
+ main .billing>footer,main form>footer{position:static;margin-top:14px;background:white;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:none}
+ footer .row{width:100%;gap:10px}
+ footer .row .primary{min-height:50px;width:100%;font-size:16px}
+ #bar{font-size:18px;margin-left:auto}
+ #bar:not(:empty):before{content:'Total  ';font-size:13px;font-weight:500}
+ #entry>.row{margin-top:12px}
+ #entry>.row button,#body section>.link{background:#e7f6f1;width:100%;margin:8px 0 0}
+ #body .extra,#body .dc{padding:12px;border-radius:12px}
+ #body .dc label{font-size:15px;line-height:1.65}
+ #body .dc label span{width:100%}
+ #draft div{line-height:1.6;padding:8px 0;border-top:1px solid #cee6dd}
+ .scroll{overflow:visible}
+ .scroll table,.scroll tbody{display:block;min-width:0}
+ .scroll tr:first-child,.scroll tr[hidden]{display:none}
+ .scroll tr{display:block;margin:12px 0;border:1px solid #d7e1e9;border-radius:12px;padding:8px 12px;background:#fbfcfd}
+ body .scroll table td,body #body .scroll table td:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;text-align:right;min-width:0;border:0;font-size:14px}
+ .scroll td:not([data-label=""]):before{content:attr(data-label);font-size:13px;color:#52687a;flex:none;text-align:left;max-width:44%}
+ .scroll td:has(br),body #body .scroll td:first-child:has(br){display:block;text-align:left;line-height:1.6}
+ .scroll td:has(br):before{display:none}
+ .scroll td:has(br) b{display:block;font-size:17px}
+ .scroll td:has(br) b+br{display:none}
+ body .scroll td:has(br){display:block!important;text-align:left!important}
+ .scroll td+td{border-top:1px solid #e7ecf2!important}
+ .scroll td button{flex:1}
+ .scroll td .row{width:100%}
+ body #body td input[type=number]{max-width:55%;text-align:right}
+ .scroll td input[type=checkbox]{margin:0}
+ .scroll td b[id^=l]{color:#006958}
+ #summary .total{font-size:22px}
+ #taxPanel .ledgerRow{grid-template-columns:minmax(0,1fr) 76px minmax(96px,37%);padding-inline:4px;gap:5px}
+ #taxPanel .ledgerRow:not(.component,.saving,.captions){grid-template-columns:1fr 0 minmax(110px,47%)}
+ #taxPanel .ledgerRow .currency input{padding:8px 6px 8px 20px}
+ #taxPanel .ledgerRow .percent input{padding:8px 24px 8px 4px}
+ #taxPanel .ledgerRow .percent span{right:7px}
+ #taxPanel .ledgerRow:is(.before,.final,.gross){padding-inline:10px}
+ #taxPanel .ledgerRow output{overflow-wrap:anywhere}
+ #taxPanel.editing .ledgerRow:has(.figure input){grid-template-columns:1fr 90px}
+ #taxPanel.editing .ledgerRow .figure{grid-column:1/-1}
+ #taxPanel .editing input{min-width:0}
+ dialog,dialog.printing{width:100%;max-width:100%;max-height:94dvh;margin:auto 0 0;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+ dialog>.row:first-child{flex-wrap:nowrap;margin-bottom:10px}
+ dialog h2{font-size:18px}
+ dialog.printing .sheet{zoom:var(--paper-scale,.4)}
+ dialog.printing .controls{position:static;padding:0}
+ #phonePicker{max-height:87dvh;padding-top:0}
+ #phonePicker>.row{position:sticky;top:0;background:white;padding:12px 0;border-bottom:1px solid var(--line)}
+ #phonePicker>button{width:100%;justify-content:flex-start;min-height:49px;border:0;font-size:16px;font-weight:500}
+ #phonePicker>button.on{background:#dcf6ed;color:#006756;font-weight:650}
+ #phonePicker h4{text-transform:uppercase;font-size:12px;letter-spacing:1px;color:#637589;margin:16px 10px 5px}
+ main:has(>button){padding-top:16px}
+}
+@media screen and (max-width:360px){
+ main{padding-inline:9px}
+ main section{padding:12px}
+ #phoneBar button{font-size:11px}
+ #phoneSteps button{font-size:12px;gap:3px}
+ #phoneHead strong{font-size:17px}
+}
+
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ #phoneSteps button[aria-current=step]{background:#006e5d;color:white;border-color:#006e5d}
+ #phoneSteps button[aria-current=step] span{background:#ffffff30;color:white}
+ #phoneSteps button{font-weight:600}
+ body .scroll td[data-label="Available"]{display:grid;grid-template-columns:1fr auto auto;gap:5px}
+ #body .scroll td[data-label="Available"] small{font-size:13px}
+ #phoneBar{padding-top:6px}
+ main:has(input:focus) #phoneSteps{position:sticky}
+ main :is(input,select,button){scroll-margin-block:12px}
+ #body .scroll td[data-label="Draft"]:before{display:none}
+ #body .scroll td[data-label="Draft"] button{border:1px solid #d3e4e2}
+ #summary .balance,#draft{font-size:14px}
+ #draft div{font-variant-numeric:tabular-nums}
+ #bar:not(:empty):before{content:none}
+}
+
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ body #body .scroll td[data-label="Available"]:has(br){display:grid!important;grid-template-columns:1fr auto auto;text-align:right!important}
+ body #body .scroll td[data-label="Available"]:before{display:block;text-align:left;max-width:none}
+ body #body .scroll td[data-label="Available"] br{display:none}
+}
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ #details .jobMetrics{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:10px 8px;padding:14px;font-size:14px}
+ #details .jobMetrics b{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+}
+.sourceLabel{display:none}
+#info .hint span+span:before{content:'  ·  ';white-space:pre}
+.draftLine{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.draftLine span:last-child{text-align:right}
+.draftLine :is(strong,small){display:block;color:inherit}
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ #info .hint span{display:block}
+ #info .hint span+span:before{content:none}
+ #balance>.row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ #balance>.row span,#amount>p{display:flex;align-items:center;justify-content:space-between;gap:10px}
+ #balance>.row span b,#amount>p strong{text-align:right;white-space:nowrap;font-size:16px}
+ #amount>p{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+ .sourceLabel{display:block;font-size:14px;color:#006756;font-weight:600;margin-top:10px;overflow-wrap:anywhere}
+ #draft .draftLine{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #draft .draftLine small{font-size:12px}
+ .draftLine span:last-child{font-variant-numeric:tabular-nums;max-width:38vw}
+ .draftLine strong{font-size:15px}
+ #body .dc label{display:grid;grid-template-columns:1fr;gap:6px}
+ #body .dc label b{text-align:right}
+ #body .dc label span{font-size:14px}
+ #body .dc label input[type=checkbox]{margin:0}
+ #body .dc td[data-label="Item & process"]{display:grid;grid-template-columns:40% minmax(0,1fr)}
+ #body .dc td[data-label="Item & process"]:before{max-width:none}
+ #body:has(#method option:not(:first-child):checked) label:has(#bank){display:none}
+ body .scroll td:not([data-label=""]):before{max-width:42%}
+ body .scroll td[data-label="Available"]:before{max-width:none}
+}
+
+.phoneValue{display:none}
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ .sourceLabel{display:none}
+ .phoneChoice{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+ .phoneChoice select,.phoneChoice .phoneValue{grid-area:2/1}
+ .phoneChoice .phoneValue{display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;min-height:47px;padding:10px 12px;background:white;border:1px solid #cad5de;color:#183149;border-radius:10px;margin-top:6px;overflow-wrap:anywhere;font-size:16px;font-weight:450}
+ .phoneChoice .phoneValue:after{content:'';flex:none;width:7px;height:7px;border-right:2px solid #466076;border-bottom:2px solid #466076;transform:rotate(45deg);margin-right:3px}
+ .phoneChoice select{opacity:0;position:relative;z-index:1;align-self:stretch}
+ .phoneChoice select:focus-visible+.phoneValue{outline:3px solid #adede0;border-color:#007664}
+}
+
+@media screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){#phoneHead{min-height:44px;padding:4px 0}#phoneSteps{padding:4px 0}#phoneBar button{flex-direction:row;gap:6px}#phoneBar{padding-top:2px;padding-bottom:2px}dialog.printing .sheet{zoom:var(--paper-scale,.75)}}
+
+@media screen and (max-width:700px),screen and (pointer:coarse) and (max-width:930px) and (max-height:500px){
+ .reporting main .reportSelect{display:none}
+ #phoneHead{gap:9px}
+ #phoneHead select{margin:0;flex:1;width:0;min-width:0;min-height:44px;padding:8px 24px 8px 9px;color:white;border:1px solid #507085;background:#203f56;border-radius:10px;appearance:none;font:600 16px system-ui;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+ #phoneHead select option{background:white;color:#173249}
+ #phoneHead button{min-width:44px;padding:0}
+ #phoneHead button svg{width:21px;height:21px}
+}
+
+.settingSwitch{display:none}
+#profile .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#profile h2{margin-bottom:6px}
+#profile span{color:#007664;font-weight:600}
+@media(min-width:701px) and (max-width:930px){.settingSwitch{display:block}body>header nav a{padding-inline:6px;font-size:13px}header nav svg{display:none}}
+@media screen and (max-width:700px),(pointer:coarse) and (max-width:930px) and (max-height:500px){.settingSwitch{display:none}main #profile{margin-top:14px}#profile .grid{grid-template-columns:1fr}#profile button{width:100%}#profile span:empty{display:none}}
+
+.sampleSwitch{display:flex;justify-content:flex-end;margin:4px 0 10px}
+.sampleSwitch.testing{display:block;background:#e3f5ef;border:1px solid #b1e2d4;border-radius:12px;padding:8px 14px 12px;color:#114b42;margin:12px 0}
+.sampleSwitch.testing>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sampleSwitch strong{margin-right:auto}
+.sampleSwitch small{display:block;line-height:1.45;color:#28514d}
+.sampleSwitch button.link{background:transparent;padding:6px;min-height:36px}
+@media(max-width:700px){
+ .sampleSwitch.testing>div{gap:0;justify-content:space-between}
+ .sampleSwitch strong{width:100%}
+ .sampleSwitch button.link{font-size:14px;padding:4px 0;min-height:44px}
+}
+@media print{.sampleSwitch{display:none!important}}

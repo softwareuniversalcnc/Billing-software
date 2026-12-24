@@ -1,0 +1,349 @@
+// Run with Node, Playwright and Chrome installed: node tests/workflows.cjs
+// Uses isolated browser contexts and only the resettable sample workspace.
+const { chromium } = require('playwright'),
+  assert = require('node:assert/strict');
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  async function run(width) {
+    const phone = width < 700,
+      p = await browser.newPage({
+        viewport: { width, height: width === 384 ? 832 : 852 },
+        isMobile: phone,
+        hasTouch: phone,
+      });
+    p.setDefaultTimeout(6000);
+    let step = '',
+      errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('dialog', (d) => {
+      if (!d.message().startsWith('Reset all sample')) errors.push(d.message());
+      d.accept();
+    });
+    const click = async (s) => (phone ? p.tap(s) : p.click(s)),
+      fill = (id, v) => p.fill('#' + id, String(v)),
+      go = async (k) => {
+        step = k;
+        await p.goto(
+          require('node:url').pathToFileURL(
+            require('node:path').join(__dirname, '../mockups', k + '.html'),
+          ).href + '?practice=samples',
+        );
+        await p.waitForSelector('.testing');
+      },
+      pick = async (id, t) => {
+        await click('#find-' + id);
+        await fill('find-' + id, t);
+        await click('.suggestions:visible [role=option]');
+        assert.equal(await p.inputValue('#' + id), t);
+      };
+    const check = async () => {
+      const overflow = await p.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'main,form>section,.filterFields,.lookup,.reportFields,.sampleSwitch',
+          ),
+        ]
+          .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 2)
+          .map((e) => e.className || e.tagName),
+      );
+      if (overflow.length) errors.push(step + ':' + overflow);
+    };
+    const save = async (no, total) => {
+      await check();
+      await click('form footer .primary');
+      await p.waitForSelector('dialog[open]');
+      const rec = await p.evaluate(() => JSON.parse(recordStore.getItem(storage)).log[0]);
+      assert.equal(rec.f.no, no);
+      if (total != null) assert.equal(rec.total, total);
+      if (['sales', 'invoice', 'out', 'returns', 'delivery'].includes(step)) {
+        await p.waitForSelector('.exportActions button:nth-child(2):enabled', { timeout: 7000 });
+        assert((await p.innerText('.sheet')).includes(no));
+        if (step === 'sales') assert((await p.innerText('.sheet')).includes('Test bank'));
+      }
+      return rec;
+    };
+    const c = 'Vertex CNC',
+      s = 'Vertex Tools',
+      i = 'Valve cap',
+      proc = 'Polish';
+    try {
+      // Company details, empty drafts and master records
+      await go('settings');
+      await fill('co0', 'Test office');
+      await p.evaluate(() => (location.hash = 'bank'));
+      await fill('co4', 'Test bank');
+      await click('#profile .primary');
+      for (const key of ['out', 'purchase', 'store']) {
+        await go(key);
+        if (key === 'store') {
+          await fill('who', 'Workshop');
+          await p.press('#who', 'Tab');
+        }
+        await fill('q', 5);
+        await click('#entry button.link');
+        await click('#lines button');
+        assert.deepEqual(await p.evaluate(() => [picked.length, total]), [0, 0]);
+        assert(await p.isDisabled('form footer .primary'));
+      }
+      for (const [k, name] of [
+        ['customers', c],
+        ['suppliers', s],
+        ['items', i],
+        ['process', proc],
+      ]) {
+        await go(k);
+        await fill('f0', name);
+        if (k === 'items') {
+          await fill('f3', '8483');
+          await fill('f5', 100);
+        } else if (k !== 'process') await fill('f1', 'Test address');
+        await click('form footer .primary');
+        await check();
+        assert((await p.innerText('main .scroll')).includes(name));
+      }
+      await go('opening');
+      await pick('who', c);
+      await fill('q', 500);
+      await save('OB-0002', 500);
+      await go('opening');
+      await p.selectOption('#side', { index: 1 });
+      await pick('who', s);
+      await fill('q', 300);
+      await save('OB-0003', 300);
+      // Customer orders, billing and job work
+      await go('orders');
+      await pick('who', c);
+      await fill('po', 'VX-90');
+      await pick('item', i);
+      await pick('proc', proc);
+      await fill('q', 100);
+      await click('#entry button.link');
+      await save('SO-0002', 10000);
+      await go('sales');
+      await pick('who', c);
+      await fill('b0', 20);
+      await fill('b0', 40);
+      await fill('discount', 10);
+      await save('INV-0004', 4248);
+      await go('sales');
+      assert.equal(await p.evaluate(() => src[0].left), 60);
+      await go('jobs');
+      await pick('who', c);
+      await pick('proc', proc);
+      await pick('finished', 'Bearing sleeve');
+      for (let [id, v] of Object.entries({ weight: 100, raw: 5000, scrap: 0.1, q: 200, rate: 20 }))
+        await fill(id, v);
+      await save('JO-0003', 4000);
+      await go('returns');
+      await fill('b0', 2);
+      await fill('b1', 3);
+      await save('DC-0005', 0);
+      await go('delivery');
+      await fill('b0', 30);
+      await fill('w0', 15);
+      await save('DC-0006', 750);
+      await go('invoice');
+      await click('#dc0');
+      await save('INV-0005', 708);
+      await go('collection');
+      await pick('who', c);
+      await click('#c0');
+      await fill('a0', 200);
+      await save('COL-0002', 200);
+      // Supplier processing, purchases and stock
+      await go('out');
+      await pick('who', s);
+      await pick('item', i);
+      await pick('proc', proc);
+      await fill('q', 50);
+      await fill('rate', 10);
+      await save('SDCOUT-0002', 500);
+      await go('incoming');
+      await pick('who', s);
+      await fill('dc', 'VT-77');
+      await click('.pendingChoices button');
+      await fill('q', 20);
+      await save('SDCIN-0002', 200);
+      await go('purchase');
+      await pick('who', s);
+      await fill('bill', 'VT-88');
+      await pick('item', i);
+      await fill('q', 10);
+      await save('PUR-0002', 1180);
+      await go('payment');
+      await pick('who', s);
+      await click('#c1');
+      await fill('a1', 80);
+      await click('#c0');
+      await fill('a0', 100);
+      await save('PAY-0002', 180);
+      for (const dir of [0, 1]) {
+        await go('store');
+        await fill('who', 'Workshop');
+        await p.selectOption('#direction', { index: dir });
+        await pick('item', 'Cutting oil');
+        await fill('q', dir ? 1 : 3);
+        await save('ST-000' + (3 + dir));
+      }
+      await go('reports');
+      // Compare each report with independently calculated balances and verify both exports.
+      for (const [key, expected] of Object.entries({
+        ledger: ['5256 Dr', '1500 Cr'],
+        bills: ['INV-0004', '4248', '508', '420'],
+        sales: ['4248', '708'],
+        purchase: ['VT-88', '1180'],
+        jobs: ['170 Nos', 'DC-0005', 'DC-0006'],
+        supplier: ['30 Nos', 'VT-77'],
+        orders: ['VX-90', '60 Nos'],
+      })) {
+        step = key + ' report';
+        await p.evaluate((key) => (location.hash = key), key);
+        await p.waitForFunction((key) => types[mode][0] === key, key);
+        await fill('query', 'Vertex');
+        await check();
+        const result = await p.evaluate(() =>
+          model.rows
+            .map((x) => x.cells.join(' '))
+            .join('|')
+            .replace(/,|\.00/g, ''),
+        );
+        for (const t of expected)
+          if (!result.includes(t)) errors.push(key + ' missing ' + t + ' ' + result.slice(-240));
+        const valid = await p.evaluate(async () => {
+          let file;
+          const create = URL.createObjectURL,
+            click = HTMLAnchorElement.prototype.click;
+          try {
+            URL.createObjectURL = (blob) => {
+              file = blob;
+              return create.call(URL, blob);
+            };
+            HTMLAnchorElement.prototype.click = () => {};
+            await excel();
+            const zip = await JSZip.loadAsync(await file.arrayBuffer());
+            const xml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+            const sheet = new DOMParser().parseFromString(xml, 'application/xml');
+            return (
+              !sheet.querySelector('parsererror') &&
+              sheet.querySelectorAll('row').length === model.rows.length + 4 &&
+              xml.includes('Vertex')
+            );
+          } finally {
+            URL.createObjectURL = create;
+            HTMLAnchorElement.prototype.click = click;
+          }
+        });
+        assert(valid, 'Excel export mismatch');
+        await click('.reportTools button.primary');
+        await p.waitForSelector('dialog[open]');
+        assert((await p.innerText('dialog')).includes('Vertex'));
+        await p.waitForSelector('.exportActions button:nth-child(2):enabled', { timeout: 8000 });
+        await click('dialog button');
+      }
+      // Complete partial orders after the financial year boundary.
+      await go('sales');
+      await pick('who', c);
+      await fill('b0', 61);
+      assert(!(await p.evaluate(() => document.querySelector('form').checkValidity())));
+      await fill('b0', 60);
+      await fill('date', '2027-04-01');
+      await save('INV-0001', 7080);
+      await go('sales');
+      assert.equal(await p.evaluate(() => src.length), 0);
+      await go('delivery');
+      await pick('who', c);
+      await fill('date', '2027-04-01');
+      await fill('b0', 170);
+      await fill('w0', 85);
+      await save('DC-0001', 4250);
+      await go('invoice');
+      await fill('date', '2027-04-01');
+      await click('#dc0');
+      await save('INV-0002', 4012);
+      await go('invoice');
+      assert.equal(await p.evaluate(() => src.length), 0);
+      await go('reports');
+      await p.evaluate(() => (location.hash = 'orders'));
+      await p.waitForSelector('#state');
+      await fill('query', 'Vertex');
+      await p.selectOption('#state', 'Completed');
+      assert((await p.innerText('#result')).includes('VX-90'));
+      await fill('to', '2027-03-31');
+      await p.selectOption('#state', 'Pending');
+      assert((await p.innerText('#result')).includes('60 Nos'));
+      await p.evaluate(() => (location.hash = 'sales'));
+      await p.waitForSelector('#view');
+      await fill('query', 'Vertex');
+      await p.selectOption('#view', 'Tax details');
+      assert.equal(await p.evaluate(() => model.rows.at(-1).cells.at(-1)), 16048);
+
+      // Verify direct sales, a manual tax split and a payment allocated across two outward DCs.
+      await go('sales');
+      await pick('who', c);
+      await click('#body button:has-text("without PO")');
+      await p.locator('#extras input[type=number]').first().fill('2');
+      await p.locator('#extras input[type=number]').last().fill('100');
+      await fill('rate0', 0);
+      await fill('rate1', 0);
+      await fill('rate2', 18);
+      const direct = await save('INV-0006', 236);
+      assert.deepEqual(direct.tax.amounts, [0, 0, 36]);
+      await go('out');
+      await pick('who', s);
+      await pick('item', i);
+      await fill('q', 10);
+      await fill('rate', 10);
+      await save('SDCOUT-0003', 100);
+      await go('incoming');
+      await pick('who', s);
+      await fill('dc', 'VT-99');
+      for (const [ref, qty] of [
+        ['SDCOUT-0002', 15],
+        ['SDCOUT-0003', 5],
+      ]) {
+        await click('.pendingChoices button:has-text("' + ref + '")');
+        await fill('q', qty);
+        await click('#entry button.link');
+      }
+      await save('SDCIN-0003', 200);
+      await go('payment');
+      await pick('who', s);
+      await click('#c0');
+      await fill('a0', 100);
+      await save('PAY-0003', 100);
+      await go('reports');
+      await p.evaluate(() => (location.hash = 'bills'));
+      await p.waitForSelector('#state');
+      await fill('query', 'Vertex Tools');
+      assert.deepEqual(await p.evaluate(() => model.rows.map((x) => x.cells.slice(-3))), [
+        [500, 155, 345],
+        [100, 25, 75],
+      ]);
+      await Promise.all([p.waitForEvent('load'), p.getByText('Reset samples').click()]);
+      await p.waitForSelector('#state');
+      await fill('query', 'Vertex');
+      assert.equal(await p.evaluate(() => model.rows.length), 0);
+      assert.deepEqual(errors, []);
+      console.log(width, 'passed');
+    } catch (e) {
+      process.exitCode = 1;
+      console.error(
+        width,
+        step,
+        e.message.slice(0, 240),
+        errors,
+        await p
+          .evaluate(() => [...document.querySelectorAll(':invalid')].map((x) => x.id))
+          .catch(() => []),
+      );
+    } finally {
+      await p.close();
+    }
+  }
+  try {
+    await Promise.all([1280, 393, 384].map(run));
+  } finally {
+    await browser.close();
+  }
+})();

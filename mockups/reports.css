@@ -1,0 +1,115 @@
+body.reporting main{max-width:1500px;padding:24px 2.5vw 60px}
+.reporting aside a{font-size:14px}
+.reporting aside a.on{color:#006958}
+.reportSelect{display:none}
+#filters,.records{padding:16px 20px;margin-top:16px}
+#filters .link{min-height:32px}
+.reportFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));align-items:end;gap:14px;margin-top:10px}
+.reportFields>*{min-width:0}
+.reportFields input,.reportFields select{min-width:0;height:44px}
+#orderPick details{margin-top:12px;cursor:pointer;color:#006958}
+#orderPick details>div{display:grid;gap:8px;max-height:215px;overflow:auto;padding:8px}
+#orderPick label{display:flex;align-items:center;gap:12px;cursor:pointer;overflow-wrap:anywhere}
+#orderPick input{flex:none;margin:0}
+.figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.figures>div{padding:15px 18px;background:white;border:1px solid #dce4e9;border-radius:12px}
+.figures strong{display:block;font-size:clamp(18px,1.65vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.figures>div:last-child{background:#e1f6ef;border-color:#bce5da;color:#006958}
+.records>p{margin-top:8px;font-size:13px}
+.records button:disabled{opacity:.5;cursor:default}
+.registerWrap{overflow:auto;max-height:65vh;margin-top:14px}
+.register{margin:0;font-variant-numeric:tabular-nums}
+.registerWrap th{position:sticky;top:0;white-space:nowrap}
+.registerWrap td{min-width:95px}
+.registerWrap td:first-child{min-width:122px}
+.numeric{text-align:right;white-space:nowrap}
+.register .subtotal td{background:#e7f5f1;font-weight:650}
+.register .grand td{background:#163449;color:white;font-weight:700}
+.register .detail td{color:#516878;font-size:.94em;background:#f5f8fb}
+.empty{padding:35px 10px;text-align:center}
+.reportSheet{padding:6mm;border:0;display:block}
+.reportLetter{text-align:center;border-bottom:1px solid #172e45;margin-bottom:4mm;padding-bottom:3mm}
+.reportLetter>b{font-size:14pt}
+.reportLetter p{font-size:9pt}
+.reportSheet .register{height:auto!important;width:100%;table-layout:auto;flex:none}
+.reportSheet .register :is(th,td){font-size:8pt;line-height:1.28;padding:1.4mm .8mm;height:auto;border:1px solid #b5bfc6;white-space:normal;overflow-wrap:anywhere}
+.reportSheet .register th{background:#e6eef1}
+.reportSheet footer{display:flex;justify-content:space-between;gap:8px;font-size:9pt;font-weight:bold;border-top:1px solid;margin-top:4mm;padding-top:3mm}
+.reportSheet footer span{white-space:nowrap}
+@media screen and (max-width:930px){.reportSelect{display:block;margin-bottom:12px}.reporting main h1{font-size:22px}}
+@media screen and (max-width:700px),(pointer:coarse) and (max-height:500px){
+ body.reporting main{padding:12px}
+ .reportSelect{display:block}
+ .reporting main>p:first-of-type{display:block!important}
+ .reportFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .reportFields>*:not(:has(input[type=date])){grid-column:1/-1}
+ #filters,.records{padding:14px}
+ .figures{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .figures>div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .figures>div{padding:10px 12px}
+ .records .row .row{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+ .records button{font-size:13px;padding:8px}
+ .registerWrap{max-height:none;overflow:visible}
+ .registerWrap :is(table,tbody,tr){display:block}
+ .registerWrap thead,.registerWrap td:empty{display:none}
+ .registerWrap tr{padding:8px 12px;border:1px solid #dbe5ed;border-radius:12px;margin-top:10px}
+ .registerWrap td{display:grid;grid-template-columns:38% 1fr;text-align:right;gap:10px;white-space:normal;overflow-wrap:anywhere;padding:7px 0}
+ .registerWrap td:before{content:attr(data-title);font-size:12px;color:#597084;text-align:left;font-weight:500}
+ .registerWrap tr td:last-child{border:0}
+ .registerWrap .subtotal{background:#e7f5f1}
+ .registerWrap .grand{background:#163449}
+ .registerWrap .grand td:before{color:white}
+ .registerWrap .detail{background:#f5f8fb}
+}
+@media print{.reportSheet{print-color-adjust:exact}}
+
+.reportSheet .register td.numeric{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.reportSheet .register td:first-child,.reportSheet .register td:nth-child(2){word-break:normal}
+.reportSheet .register .identity td{background:#f3f6f9;font-weight:600;font-size:9pt;padding:2mm}
+.reportSheet .register .numeric,.reportSheet .register th{padding-block:2mm}
+.reportSheet .register .subtotal td:first-child{font-weight:700}
+.reportSheet .register.taxPrint th{text-align:right}
+.reportSheet .reportLetter{margin-top:3mm}
+.reportSheet footer{line-height:1.5}
+.mobileFilter{display:none}
+@media screen and (max-width:700px){
+ .mobileFilter{display:flex}
+ #filters h2{display:none}
+ #filters:not(.expanded) .reportFields>*:not(.partySearch):not(:has(#query)),#filters:not(.expanded) #orderPick{display:none}
+ #filters .reportFields{margin-top:8px}
+ #filters:not(.expanded) .partySearch,#filters:not(.expanded) .reportFields label:has(#query){grid-column:1/-1}
+ .records #filters select{max-width:100%}
+}
+
+.reportSheet .register .identity td{text-align:left}
+.reportSheet .register .numeric{white-space:nowrap}
+.reportSheet .register:not(.taxPrint) th:nth-child(-n+4){text-align:left}
+.reportSheet .register:not(.taxPrint) td:nth-child(2){min-width:23mm}
+.reportSheet .register .detail td{background:#f6f8fa}
+.reportSheet .reportLetter,.reportSheet .register{print-color-adjust:exact}
+@media(max-width:700px){.reporting .records .registerWrap .subtotal td:first-child:before,.reporting .records .registerWrap .grand td:first-child:before{content:'Summary'}}
+
+#filters h2{display:block}
+.accountChoice>span{font-size:14px;font-weight:550;color:#405368}
+.accountChoice>div{margin-top:6px;background:#f0f4f7;padding:3px;display:flex;border-radius:10px;border:1px solid #d6e0e7}
+.accountChoice button{min-height:36px;flex:1;border:0;background:transparent;padding:6px 9px;color:#476074}
+.accountChoice button[aria-pressed=true]{background:#007664;color:white;box-shadow:0 1px 3px #16344922}
+.reportTools{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.reportTools .findBox{flex:1 1 260px;max-width:500px;margin:0}
+#result>p{font-size:13px;margin:9px 0}
+#metrics .figures{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+#metrics .figures>div:first-child{grid-column:auto;display:block}
+#metrics .figures>div:only-child{display:flex;justify-content:space-between;align-items:center}
+@media(min-width:701px){
+.reportFields.ledgerFields{grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(300px,1.8fr)}
+.reportFields.ledgerFields:has(#state){grid-template-columns:repeat(2,minmax(145px,1fr)) minmax(265px,1.8fr) minmax(125px,1fr)}
+}
+@media(max-width:700px){
+.accountChoice{grid-column:1/-1}
+.accountChoice button{min-height:44px;font-size:13px;padding-inline:5px}
+.reportTools .row{display:grid;width:100%;grid-template-columns:1fr 1fr}
+.reportTools .findBox{max-width:none}
+.reportTools .findBox input::placeholder{font-size:13px}
+#metrics .figures:has(>div:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#metrics .figures:has(>div:nth-child(3))>div:first-child{grid-column:1/-1}
+}

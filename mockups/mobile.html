@@ -1,0 +1,21 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Universal Automation · Mobile preview</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#edf2f6;font:15px system-ui;color:#112c42;display:flex;justify-content:center;gap:60px;align-items:center;min-height:100dvh;padding:18px}h1{font-size:27px;margin:10px 0 24px}b{color:#007664}button{display:block;width:100%;border-radius:12px;padding:15px;background:white;color:inherit;border:1px solid #c9d7de;text-align:left;font:600 16px system-ui;margin:10px 0;cursor:pointer}button[aria-pressed=true]{background:#ddf7ee;border:2px solid #007664}small{display:block;font-size:13px;color:#53677b;font-weight:400;margin-top:4px}iframe{border:0;display:block;background:white;border-radius:25px}div{border:8px solid #112c42;border-radius:33px;box-shadow:0 18px 48px #112c4230;transform-origin:top left}aside{max-width:270px}p{line-height:1.6;color:#53677b}@media(max-width:700px){body{padding:0}aside{display:none}div{border:0}iframe{border-radius:0}}</style>
+<aside><b>Universal Automation</b><h1>Mobile preview</h1><button onclick="size(0)">iPhone 15<small>393 × 852</small></button><button onclick="size(1)">Galaxy A55<small>384 × 832</small></button><p>Use Transactions or Masters inside the phone to explore the screens. Switch sizes without losing your place.</p></aside>
+<section><div><iframe allow="web-share" title="Billing on mobile" src="sales.html"></iframe></div></section>
+<script>
+let choice=0
+function size(i){
+choice=i
+let [w,h]=i?[384,832]:[393,852],frame=document.querySelector('iframe'),box=document.querySelector('section')
+document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+let phone=innerWidth<=700
+if(phone){w=innerWidth;h=innerHeight}
+let scale=phone?1:Math.min(1,(innerHeight-40)/(h+16),(innerWidth-365)/(w+16))
+frame.width=w;frame.height=h
+box.style.width=(w+(phone?0:16))*scale+'px';box.style.height=(h+(phone?0:16))*scale+'px'
+frame.parentElement.style.width=(w+(phone?0:16))+'px'
+frame.parentElement.style.transform='scale('+scale+')'
+}
+if(innerWidth<=700)location.replace('sales.html')
+size(0);onresize=()=>size(choice)
+</script></html>

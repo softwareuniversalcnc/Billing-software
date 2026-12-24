@@ -1,0 +1,62 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Universal Automation · Practice</title>
+<style>
+*{box-sizing:border-box}body{background:#f0f5f8;color:#132f45;margin:0;font:15px/1.5 system-ui}main{display:flex;max-width:1100px;margin:auto;gap:5vw;padding:22px}article{flex:1;min-width:0}aside{position:sticky;top:12px;height:calc(100dvh - 32px);width:42%;display:grid;justify-items:center;align-content:start;gap:12px}iframe{border:0;outline:6px solid #142f44;border-radius:22px;transform-origin:top left;background:white}
+h1{font-size:28px;letter-spacing:-.8px;margin:8px 0}small{font-weight:700;color:#00715d;letter-spacing:1.2px}p{margin:8px 0 14px}details{background:white;border:1px solid #d8e4ea;border-radius:14px;margin-bottom:12px;padding:16px}summary{font-size:17px;font-weight:650;cursor:pointer}label{display:flex;gap:10px;border-top:1px solid #e3ebef;padding:12px 0;cursor:pointer}input{flex:none;width:20px;height:20px;accent-color:#00715d}label:has(:checked){color:#607b74}em{display:block;font-style:normal;font-weight:600;color:#006b58;margin-top:5px}button,a{display:inline-block;font:600 14px system-ui;background:white;border:1px solid #cfdde4;border-radius:10px;padding:11px;color:#132f45;cursor:pointer;text-decoration:none}button.active,a{background:#006c5c;color:white}a{display:none}nav{display:flex;gap:8px;margin-bottom:8px}#progress{font-weight:700;margin-bottom:12px}#phone{overflow:clip;overflow-clip-margin:8px}
+@media(max-width:840px){aside{display:none}a{display:inline-block}main{padding:14px}}@media print{aside,button,a{display:none}details{break-inside:avoid}body{background:white}}
+</style><main><article><small>UNIVERSAL AUTOMATION　 /　 PRACTICE</small><h1>Test a complete billing cycle</h1>
+<p>Use the phone alongside these steps. The <b>Test</b> badge means entries stay separate from your normal mockup records. Refresh this guide to start a fresh run. Switch phone sizes to keep the same entries.</p>
+<a target=_blank>Open practice billing in a new tab</a>
+<p>Use today’s dates, CGST 9%, SGST 9% and IGST 0%. Leave discount at 0% unless a step specifies it. Use <b>Add to list</b> for multiple items. For a single line, you can save directly. Close the preview after each save.</p>
+<div id=progress></div><div id=tasks></div></article>
+<aside><nav><button onclick="fit(0)">iPhone 15</button><button onclick="fit(1)">Galaxy A55</button></nav><div id=phone><iframe allow="web-share" title="Isolated practice billing"></iframe></div></aside></main>
+<script>
+const sections=[
+['01　Set up the masters',
+['Settings','Enter a fictitious address, phone and email in Company details. Switch to Bank details, enter sample information and save.','Check these on the sales invoice later.'],
+['Customers','Add Southern Precision Engineering Works, Ganapathy Industrial Estate, Coimbatore, 9000000000. Use DEMO-C for GST.','Find it in List. Edit the phone and save.'],
+['Suppliers','Add Orbit Precision Machining Services, Peelamedu, Coimbatore, 9111111111. Use DEMO-S for GST.','Search for Orbit.'],
+['Items','Add High precision spindle adapter, Sales item, Nos, HSN 8483, material HSN 7326, ₹480.','Find IT-106 in List.'],
+['Processes','Add Cylindrical grinding.','Check that it appears in the order process menu.'],
+['Opening balances','Save ₹5,000 Dr for Kaveri Engineering. Then save ₹10,000 Cr for Precision Tools.','Look for these in Collections and Payments.']],
+['02　Sales order to sales bill',
+['Sales orders','Kaveri Engineering · PO-TEST-401 · CNC turning. Add Drive shaft, 1,000 × ₹250. Add Flange bush, 500 × ₹120. Save.','SO-0001 · ₹3,10,000.'],
+['Sales bill','Choose Kaveri. Enter 300 shafts and 100 bushes. Change the shafts to 600 and check that 400 remain. Change back to 300. Enter vehicle TN 37 AB 4281 and discount 10%.','₹87,000 before tax + ₹15,660 tax − ₹10,266 discount = ₹92,394.'],
+['Save & preview','Check invoice number, PO, date, vehicle, process and discount. Check Zoom in and Fit page. Download the PDF and verify the filename. Where available, open Share PDF and cancel without sending. Open Saved to view it again.','INV-0001 · 700 shafts and 400 bushes remain.'],
+['Check the limit','Try 701 shafts and tap Save. Then clear the draft. Change the customer to Vega Motors.','Saving is blocked above 700. Kaveri’s PO stays out of Vega’s list.']],
+['03　Job work to labour invoice',
+['Job orders','Kaveri · keep JO-0001 · reference REF-778. Steel blank in and out, CNC turning. Receive 600 kg worth ₹90,000. Enter 0.1 kg scrap per piece, 1,500 returnable pieces and ₹18 labour per piece.','₹60 material per piece · 150 kg scrap · ₹27,000 labour.'],
+['Material & scrap return','Return 20 kg of scrap and 10 kg of Steel blank. Save and check the return challan.','DC-0001 · 130 kg scrap and 590 kg material remain.'],
+['Delivery challan','Deliver 300 pieces, 120 kg. Save. Make a second DC for 200 pieces, 80 kg.','DC-0002 ₹18,000 and DC-0003 ₹12,000 material value. 1,000 pieces left.'],
+['Invoice against DC','Select both DCs. Check that the return challan is absent. Leave discount at zero. Save.','₹9,000 labour + ₹1,620 GST = ₹10,620. Print shows REF-778 and both DC numbers. Neither DC remains pending.']],
+['04　Supplier work and purchases',
+['Supplier DC out','Precision Tools · Drive shaft · CNC turning · 500 pieces at ₹22.','SDCOUT-0001 · ₹11,000.'],
+['Supplier DC in','Precision Tools · incoming DC PT-815. Choose that outward DC. Receive 200 at ₹22.','₹4,400 payable · 300 pieces remain.'],
+['Purchase entry','Precision Tools · bill PT-900 · Cutting oil · 10 litres at ₹350. Enter 10% discount.','₹3,500 + ₹630 GST − ₹413 discount = ₹3,717.']],
+['05　Collections and payments',
+['Collections','Choose Kaveri. Select only INV-0002 and collect ₹2,000 by UPI.','₹8,620 remains on that invoice. The sales bill and opening balance still appear.'],
+['Payments','Choose Precision Tools. Select only PT-900 and pay ₹1,500 by UPI.','₹2,217 remains on PT-900. PT-815 and the opening balance are unchanged.']],
+['06　Verify Reports',
+['Ledger','Open Reports and check the totals after the five steps above. Select Customers and then Suppliers to compare the balances.','Kaveri owes ₹1,06,014. You owe Precision Tools ₹16,617.'],
+['Billwise ledger','Select Pending and switch between Customers and Suppliers.','Check INV-0001, INV-0002 and SDCOUT-0001. SDCOUT-0001 shows ₹11,000 billed, ₹0 settled and ₹11,000 pending. The payment against PT-900 applies only to that purchase.'],
+['Sales and purchase registers','Filter Sales by LC and group by Tax details. Then open Purchase register and try the same grouping.','LC net ₹10,620. Purchase net ₹3,717. Preview A4 and export Excel.'],
+['Status reports','Open job order material, supplier DC and sales order status. Check pending quantities and individual movements.','1,000 finished pieces, 130 kg scrap and 590 kg material remain. Supplier owes 300 pieces. Sales orders have 700 shafts and 400 bushes pending.']],
+['07　Store and independent bills',
+['Store issue & receipt','Issue 3 litres of Cutting oil to Machine 1. Save. Record a receipt of 1 litre from Machine 1.','Check Saved for two separate movements.'],
+['Sales bill without PO','Choose Vega Motors. Tap Add item without PO. Select High precision spindle adapter and Cylindrical grinding. Enter 2 at ₹480. Use 0% CGST, 0% SGST and 18% IGST.','₹960 + ₹172.80 GST + ₹0.20 round off = ₹1,133. No Kaveri PO is consumed.'],
+['Manual adjustments','Before saving, tap Edit amounts, enter −0.80 round off, then Reset amounts. Save the restored bill.','The total changes to ₹1,132 and back to ₹1,133. Restore your preferred tax rates on the next bill.']]]
+const $=s=>document.querySelector(s),url='sales.html?practice='+Date.now()
+$('iframe').src=url;$('a').href=url
+$('#tasks').innerHTML=sections.map(([name,...steps],i)=>'<details '+(i?'':'open')+'><summary>'+name+'</summary>'+steps.map(([t,s,r])=>'<label><input type=checkbox><span><b>'+t+'</b><br>'+s+'<em>'+r+'</em></span></label>').join('')+'</details>').join('')
+function progress(){ $('#progress').textContent=document.querySelectorAll('input:checked').length+' of '+document.querySelectorAll('input').length+' checks complete'}
+onchange=progress;progress()
+let selected=0
+function fit(i){
+ selected=i
+ let w=i?384:393,h=i?832:852,f=$('iframe'),scale=Math.min(1,(innerHeight-120)/h,($('aside').clientWidth-14)/w)
+ if(scale<=0)return
+ f.width=w;f.height=h;f.style.transform='scale('+scale+')'
+ $('#phone').style.width=w*scale+'px';$('#phone').style.height=h*scale+'px'
+ document.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('active',j===i))
+}
+fit(0);onresize=()=>fit(selected)
+</script></html>
