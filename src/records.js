@@ -71,9 +71,20 @@ async function persist() {
       location.reload();
       return false;
     }
+    if (response.status === 422) {
+      d = structuredClone(snapshot);
+      const { error } = await response.json();
+      if (typeof warnEntry === 'function') warnEntry(error);
+      else alert(error);
+      return false;
+    }
     if (!response.ok) throw Error();
     const result = await response.json();
     if (result.revision == null || result.revision === revision) throw Error();
+    if (result.document) {
+      d.sources = [...result.sources, ...d.sources.filter((x) => x.originId !== result.document.id)];
+      d.log[0] = result.document;
+    }
     revision = result.revision;
     snapshot = structuredClone(d);
     return true;

@@ -8,14 +8,16 @@ Use Node 22 and npm. Run `npm ci`, then `npm run build`. Serve `dist/` at the we
 
 Run `npm test` for build isolation checks. Run `npm run test:screens` with Chrome installed to exercise desktop and mobile layouts using an isolated test API. The fixture in `tests/` never ships to browsers. The original reference suite remains available via `node tests/workflows.cjs`.
 
-## Integration status
+## Netlify and Turso setup
 
-This is the production screen layer. Live use requires an authenticated API and a Turso database. Direct visits check the session first. An absent service keeps the application locked. Do not enter real billing data until the backend and recovery process have been verified.
+Use only the Universal CNC production site. In the production deploy context, set these environment variables with Functions access and redeploy.
 
-The frontend expects same-origin endpoints.
+- `TURSO_DATABASE_URL` must match the dedicated URL in .env.example.
+- `TURSO_AUTH_TOKEN` is a write-capable database token with permission to create tables.
+- `ADMIN_PASSWORD` is a unique random password of at least 16 characters. The username is `admin`.
 
-- GET /api/session returns 401 to enable sign-in or 200 with `{"authenticated":true}`. POST accepts username and password and establishes an HttpOnly session. DELETE ends it.
-- GET /api/workspace returns a revision and data containing items, customers, suppliers, process, log and sources arrays, a used object and company and tax settings.
-- PATCH /api/workspace submits a revision and changes. Records and sources use upsert and remove lists. Other changed fields are sent by value. A successful response supplies a new revision. Return 409 on a stale revision.
+Keep secrets out of Git, static files and preview contexts. Netlify site protection is separate from app sign-in. The first session request creates the schema transactionally. Sign-in establishes a 12-hour HttpOnly cookie. Changing the password and redeploying invalidates previous sessions.
 
-The server must authenticate every request, validate business rules, assign authoritative numbers and enforce unique numbers per series and financial year atomically. Keep secrets server-side. Before rollout, verify concurrent saves, backup restoration and the real desktop-to-phone workflow.
+The billing function serves /api/session and /api/workspace. Saves check the workspace revision, document series and linked balances within one write transaction. Stale saves receive HTTP 409. Reload to see changes made on another device. Each page currently loads the complete workspace, so review payload size and plan pagination as history grows.
+
+Run `npm run test:db` with Chrome installed to test the handlers and screens using isolated local libSQL files. No production credentials are required. Before entering real data verify sign-in, save company details, confirm those details on another device, then sign out. Arrange independent backups and test restoration before relying on the database for long-term retention.

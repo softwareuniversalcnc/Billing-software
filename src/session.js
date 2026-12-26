@@ -16,6 +16,17 @@ async function connect(credentials) {
       body: credentials && JSON.stringify(credentials),
       signal: AbortSignal.timeout(15000),
     });
+    if (response.status === 429) {
+      message.textContent = 'Too many attempts. Try again in 10 minutes.';
+      return;
+    }
+    if (response.status === 503 && (await response.json()).error === 'setup') {
+      form.hidden = true;
+      message.textContent =
+        'Admin sign-in needs a password. Set ADMIN_PASSWORD in Netlify to at least 16 characters and redeploy.';
+      retry.hidden = false;
+      return;
+    }
     if (response.status === 404) {
       form.hidden = true;
       message.textContent = 'The billing service has not been connected yet. Contact your administrator.';

@@ -10,9 +10,11 @@ module.exports = async (page) => {
   const data = Function(
     fs.readFileSync(path.join(root, 'mockups/example.js'), 'utf8') + ';return sampleRecords()',
   )();
+  const backend = process.argv.includes('--database') ? await require('./db-fixture.cjs')(data, page) : null;
   await page.route('https://billing.test/**', (route) => {
     const req = route.request(),
       url = new URL(req.url());
+    if (backend && url.pathname.startsWith('/api/')) return backend(route);
     if (url.pathname === '/api/session') return route.fulfill({ json: { authenticated: true } });
     if (url.pathname === '/api/workspace') {
       if (req.method() === 'PATCH') {
