@@ -1,0 +1,1053 @@
+const $ = (s) => document.querySelector(s),
+  all = (s) => [...document.querySelectorAll(s)],
+  main = $('main'),
+  dlg = $('dialog'),
+  P = pages.map((x) => x.split('|')),
+  idx = P.findIndex((x) => x[0] == k),
+  master = idx < 5,
+  title = P[idx][1],
+  today = new Date().toLocaleDateString('sv-SE'),
+  money = (n) =>
+    '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  esc = (x) =>
+    String(x ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('"', '&quot;'),
+  one = (...a) => a.includes(k);
+d.items.forEach((m, i) => (m[6] ??= 101 + i));
+d.nextItem ??= Math.max(100, ...d.items.map((m) => m[6])) + 1;
+const icon = (n) =>
+  '<svg viewBox="0 0 24 24"><path d="' +
+  ([
+    'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10',
+    'M4 21v-3q0-5 8-5t8 5v3M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    'M2 6h13v12H2zM15 10h4l3 4v4h-7M8 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    'M3 6h18M3 12h18M3 18h18M7 4v4M16 10v4M9 16v4',
+    'M3 5h18v14H3zM3 9h18M15 14h3',
+    'M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4',
+    'M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8M8 12h6',
+    'M4 5h16M4 12h16M4 19h16',
+    'M5 12h14M12 5v14',
+  ][n] || '') +
+  '"/></svg>';
+function go(key) {
+  if (flow && picked.length && !confirm('Leave this unsaved draft?')) return;
+  location.href = route(key);
+}
+function link(j, t = P[j][1]) {
+  return '<a href="' + route(P[j][0]) + '" class="' + (j == idx ? 'on' : '') + '">' + t + '</a>';
+}
+$('header').innerHTML =
+  '<div class=logo><b>UA</b>Universal Automation</div><nav>' +
+  [6, 0]
+    .map((j, i) =>
+      link(j, icon(i ? 0 : 6) + (i ? 'Masters' : 'Transactions')).replace(
+        /class=".*?"/,
+        'class="' + (!!i == master ? 'on' : '') + '"',
+      ),
+    )
+    .join('') +
+  '</nav><small><button type="button" data-action="logout">Sign out</button></small>';
+$('nav').insertAdjacentHTML('beforeend', '<a href="/reports/">' + icon(5) + 'Reports</a>');
+$('nav').insertAdjacentHTML('beforeend', '<a href="/settings/">' + icon(3) + 'Settings</a>');
+if (k === 'settings') {
+  $('nav .on')?.classList.remove('on');
+  $('nav a:last-child').classList.add('on');
+}
+const menu = P.map(([key, t, g], j) => ({ key, t, g, j })).filter(
+  (o) => o.j < 5 == master && !['reports', 'settings'].includes(o.key),
+);
+$('aside').innerHTML = menu
+  .map(
+    ({ t, g, j }) =>
+      (g ? '<h4>' + g + '</h4>' : '') +
+      link(j, icon([0, 1, 2, 3, 4, 5, 6, 3, 0, 2, 6, 2, 2, 5, 4, 4, 0][j]) + t),
+  )
+  .join('');
+document.title = title + ' · Universal Automation';
+const options = (a, v) =>
+    a.map((x) => '<option ' + (v == x ? 'selected' : '') + '>' + esc(x) + '</option>').join(''),
+  field = (id, label, v = '', a = '', extra = '') =>
+    '<label>' +
+    label +
+    (Array.isArray(a)
+      ? '<select id="' + id + '" ' + extra + '>' + options(a, v) + '</select>'
+      : '<input id="' +
+        id +
+        '" value="' +
+        esc(v) +
+        '" type="' +
+        (a || 'text') +
+        '" ' +
+        (a == 'number' ? 'min="0" step="any" required ' : '') +
+        extra +
+        '>') +
+    '</label>',
+  num = (id, t, v) => field(id, t, v, 'number'),
+  grid = (s) => '<div class=grid>' + s + '</div>',
+  row = (s) => '<div class=row>' + s + '</div>',
+  btn = (t, fn, c = '') =>
+    '<button type=button class="' + c + '" data-action="' + fn + '">' + t + '</button>',
+  card = (n, t, s) => '<section><h2><i>' + n + '</i>' + t + '</h2>' + s + '</section>',
+  table = (heads, rows) =>
+    '<div class=scroll><table><tr>' +
+    heads
+      .split('|')
+      .map((x) => '<th>' + x + '</th>')
+      .join('') +
+    '</tr>' +
+    rows.map((r) => '<tr>' + r.map((x) => '<td>' + x + '</td>').join('') + '</tr>').join('') +
+    '</table></div>',
+  val = (id) => $('#' + id)?.value || '',
+  N = (id) => +val(id),
+  names = (a) => d[a].map((r) => r[0]),
+  show = (s) => {
+    dlg.innerHTML = row('<h2>' + title + '</h2>' + btn('Close', 'dlg.close()')) + s;
+    dlg.showModal();
+  };
+const topbar =
+  '<select aria-label="Page" id=mobile >' +
+  menu
+    .map((o) => '<option value="' + o.key + '" ' + (o.j == idx ? 'selected' : '') + '>' + o.t + '</option>')
+    .join('') +
+  '</select><br hidden>' +
+  row(
+    '<h1>' +
+      title +
+      '</h1>' +
+      (!master || one('opening') ? btn(icon(7) + ' Saved records', 'historyList()') : ''),
+  ) +
+  '<p>' +
+  P[idx][3] +
+  '</p>';
+let edit = -1;
+function masters(i = -1) {
+  edit = i;
+  let r = d[k][i] || [],
+    labels = one('items')
+      ? ['Item name', 'Category', 'Unit', 'Labour / item HSN', 'Material HSN', 'Price per unit (₹)']
+      : one('process')
+        ? ['Process name']
+        : ['Business name', 'Address & area', 'GST number', 'Phone', 'Email', 'Vendor code'];
+  main.innerHTML =
+    topbar +
+    '<form>' +
+    card(
+      1,
+      (i < 0 ? 'Add ' : 'Edit ') +
+        { items: 'item', process: 'process', suppliers: 'supplier', customers: 'customer' }[k],
+      grid(
+        labels
+          .map((l, j) =>
+            field(
+              'f' + j,
+              l,
+              r[j] ?? '',
+              one('items')
+                ? [
+                    '',
+                    ['Sales item', 'Labour charge', 'Consumable'],
+                    ['Nos', 'Kg', 'Litre', 'Metre', 'Set'],
+                    '',
+                    '',
+                    'number',
+                  ][j]
+                : '',
+              j ? '' : 'required',
+            ),
+          )
+          .join(''),
+      ) +
+        '<footer>' +
+        row(
+          (one('items')
+            ? '<small>System code　IT-' + (i < 0 ? d.nextItem : r[6]) + '</small>'
+            : '<span></span>') +
+            row(
+              btn('Clear', 'masters()') +
+                '<button class=primary>' +
+                (i < 0 ? 'Save' : 'Update') +
+                '</button>',
+            ),
+        ) +
+        '</footer>',
+    ) +
+    '</form><section>' +
+    row('<h2>' + title + ' (' + d[k].length + ')</h2>') +
+    table(
+      (one('items') ? 'Code|' : '') + labels.slice(0, 3).join('|') + (one('items') ? '|Price' : '') + '|',
+      d[k].map((x, j) => [
+        ...(one('items') ? ['IT-' + x[6]] : []),
+        ...x.slice(0, 3).map(esc),
+        ...(one('items') ? [money(x[5])] : []),
+        row(
+          btn('Edit', 'masters(' + j + ')', 'link') + btn('Delete', 'removeMaster(' + j + ')', 'danger link'),
+        ),
+      ]),
+    ) +
+    '</section>';
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    let name = val('f0').trim();
+    if (!name || d[k].some((v, j) => j !== i && v[0].toLowerCase() === name.toLowerCase()))
+      return alert('Please use a unique name.');
+    $('#f0').value = name;
+    if (i >= 0 && one('items') && d.sources.some((x) => x.item == r[0]) && name !== r[0])
+      return alert('This item is linked to saved records. Keep its name unchanged.');
+    if (i >= 0 && one('customers', 'suppliers'))
+      for (let x of d.sources)
+        if (x.party === d[k][i][0] && name !== x.party)
+          return alert('This name is linked to saved entries. Keep the name unchanged.');
+    let values = labels.map((_, j) => val('f' + j));
+    if (one('items')) values.push(i < 0 ? d.nextItem++ : r[6]);
+    d[k][i < 0 ? d[k].length : i] = values;
+    if (!(await persist())) return;
+    masters();
+  };
+  if (i >= 0) $('#f0').focus();
+}
+async function removeMaster(i) {
+  if (d.sources.some((x) => x.party === d[k][i][0] || x.item === d[k][i][0]))
+    return alert('This record is linked to saved entries.');
+  if (confirm('Delete ' + d[k][i][0] + '?')) {
+    d[k].splice(i, 1);
+    if (!(await persist())) return;
+    masters();
+  }
+}
+
+const supplier = one('payment', 'purchase', 'out', 'incoming'),
+  cash = one('payment', 'collection'),
+  tax = one('sales', 'invoice', 'purchase'),
+  multi = cash || one('invoice'),
+  linked = one('sales', 'returns', 'delivery', 'incoming');
+const series = {
+  opening: 'OB',
+  orders: 'SO',
+  sales: 'INV',
+  jobs: 'JO',
+  returns: 'DC',
+  delivery: 'DC',
+  invoice: 'INV',
+  out: 'SDCOUT',
+  incoming: 'SDCIN',
+  purchase: 'PUR',
+  collection: 'COL',
+  payment: 'PAY',
+  store: 'ST',
+};
+const prefix = series[k];
+function documentNumber(value) {
+  return String(value ?? '');
+}
+function fiscalYear(date) {
+  const [year, month] = date.split('-').map(Number);
+  const start = year - (month < 4 ? 1 : 0);
+  return start + '-' + String(start + 1).slice(-2);
+}
+function uid() {
+  return (
+    crypto.randomUUID?.() ||
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('')
+  );
+}
+// Upgrade old links before repeated document numbers can appear.
+const legacy = new Map();
+for (const r of d.log) {
+  r.id ??= uid();
+  r.fy ??= fiscalYear(r.f.date);
+  legacy.set(r.f.no, r);
+}
+for (const x of d.sources) {
+  if (x.originId) continue;
+  const owner = legacy.get(x.origin);
+  x.originId = owner?.id || uid();
+  x.fy = owner?.fy || fiscalYear(x.date);
+}
+function nextNo(date = today) {
+  const fy = fiscalYear(date);
+  const records = d.log.filter((record) => series[record.k] === prefix && record.fy === fy);
+  const last = records.reduce((highest, record) => {
+    const [code, n] = String(record.f.no)
+      .split('-')
+      .map((v) => v.trim());
+    return code === prefix && Number.isSafeInteger(+n) ? Math.max(highest, +n) : highest;
+  }, records.length);
+  return prefix + '-' + String(last + 1).padStart(4, '0');
+}
+function syncNo() {
+  const date = val('date');
+  if (!date) return false;
+  const fy = fiscalYear(date),
+    prior = d.log[updating];
+  const no = prior ? prior.f.no : nextNo(date);
+  const error = prior && prior.fy !== fy ? 'Keep this saved order in its original financial year.' : '';
+  const old = val('no');
+  if (one('jobs') && old !== no && val('order') === old) {
+    $('#order').value = no;
+    $('#order').oninput();
+  }
+  $('#no').value = no;
+  $('#yearHint').textContent = 'FY ' + fy + (error ? ' · ' + error : '');
+  $('#yearHint').classList.toggle('danger', !!error);
+  $('#date').setCustomValidity(error);
+  return !error;
+}
+let lines = [],
+  manual = false,
+  src = [],
+  picked = [],
+  total = 0,
+  sub = 0,
+  discount = 0,
+  party,
+  sel,
+  updating = -1;
+function start() {
+  if (needsSetup()) return;
+  const today = new Date().toLocaleDateString('sv-SE');
+  let id = nextNo(today);
+  lines = [];
+  manual = false;
+  updating = -1;
+  main.innerHTML =
+    topbar +
+    '<form>' +
+    card(
+      1,
+      one('store') ? 'Movement details' : supplier ? 'Supplier details' : 'Customer details',
+      grid(
+        (one('opening') ? field('side', 'Balance type', '', ['They owe us (Dr)', 'We owe them (Cr)']) : '') +
+          (one('store')
+            ? field('who', one('store') ? 'Issued to / from' : 'Customer name', '', '', 'required')
+            : field(
+                'who',
+                supplier ? 'Supplier' : 'Customer',
+                '',
+                names(supplier ? 'suppliers' : 'customers'),
+              )) +
+          field(
+            'no',
+            one('orders')
+              ? 'Sales order no.'
+              : tax && !one('purchase')
+                ? 'Invoice no.'
+                : one('out')
+                  ? 'Our DC Out no.'
+                  : 'Entry no.',
+            id,
+            '',
+            'readonly',
+          ) +
+          field('date', 'Date', today, 'date', 'required'),
+      ) +
+        '<div id=info></div>' +
+        grid(
+          {
+            orders:
+              field('po', 'Customer PO no.', '', '', 'required') +
+              field('pod', 'PO date', today, 'date') +
+              field('due', 'Delivery date', today, 'date'),
+            jobs: field('order', 'Order no.', id) + field('ref', 'Reference no.', id),
+            sales: field('vehicle', 'Through / vehicle no.', ''),
+            delivery: field('vehicle', 'Vehicle no.'),
+            incoming: field('dc', 'Supplier’s DC no.') + field('dcd', 'Supplier’s DC date', today, 'date'),
+            purchase:
+              field('bill', 'Supplier bill no.') +
+              field('bd', 'Bill date', today, 'date') +
+              field('through', 'Documents through', 'By hand'),
+            store: field('direction', 'Movement', '', ['Issue', 'Receipt']),
+            out: field('vehicle', 'Vehicle no.'),
+          }[k] || '',
+        ),
+    ) +
+    '<div id=body></div><div id=summary></div><footer>' +
+    row(
+      btn('Clear', 'start()') +
+        '<button class=primary>' +
+        (flow || one('out') ? 'Save & preview　→' : 'Save entry') +
+        '</button>',
+    ) +
+    '</footer></form>';
+  if (flow)
+    $('form footer button').onclick = () => {
+      if (!picked.length || confirm('Clear this draft?')) start();
+    };
+  if (flow)
+    $('#info').insertAdjacentHTML(
+      'afterend',
+      '<details><summary>Shipping and print details</summary>' +
+        grid(
+          (one('invoice', 'returns') ? field('vehicle', 'Vehicle no.') : '') +
+            field('ship', 'Ship to', '', '', 'placeholder="Same as billing address"') +
+            (tax ? field('electronic', 'Electronic reference') : ''),
+        ) +
+        '</details>',
+    );
+  if (one('jobs')) {
+    let orig = val('order');
+    $('#order').oninput = () => {
+      if (val('ref') === orig) $('#ref').value = val('order');
+      orig = val('order');
+    };
+    $('#order').required = true;
+    $('#ref').required = true;
+  }
+  $('#no').insertAdjacentHTML('afterend', '<small id=yearHint></small>');
+  $('#date').oninput = $('#date').onchange = syncNo;
+  syncNo();
+  if ($('#side'))
+    $('#side').onchange = () => {
+      const label = $('#side').selectedIndex ? 'Supplier' : 'Customer';
+      $('#who').parentElement.firstChild.textContent = label;
+      const input = $('#find-who');
+      if (input) {
+        input.setAttribute('aria-label', label);
+        input.placeholder = 'Search ' + label.toLowerCase();
+      }
+      $('#who').innerHTML = options(names($('#side').selectedIndex ? 'suppliers' : 'customers'));
+      refresh();
+    };
+  if (one('opening') && !d.customers.length) {
+    $('#side').selectedIndex = 1;
+    $('#side').onchange();
+  }
+  if (d.last && names(supplier ? 'suppliers' : 'customers').includes(d.last) && !one('store', 'opening'))
+    $('#who').value = d.last;
+  $('#who').onchange = () => {
+    if (picked.length && flow && !confirm('Switch customer and clear this draft?')) {
+      $('#who').value = party;
+      return;
+    }
+    for (let key of ['vehicle', 'ship', 'electronic']) if ($('#' + key)) $('#' + key).value = '';
+    lines = [];
+    refresh();
+  };
+  $('form').onsubmit = save;
+  $('form').oninput = calc;
+  refresh();
+}
+function refresh() {
+  party = val('who');
+  let person = one('store')
+    ? null
+    : (supplier || (one('opening') && $('#side').selectedIndex) ? d.suppliers : d.customers).find(
+        (r) => r[0] === party,
+      );
+  $('#info').innerHTML = person
+    ? '<dl class="partyDetails">' +
+      ['Address', 'GSTIN', 'Phone']
+        .map(
+          (label, i) =>
+            '<div><dt>' + label + '</dt><dd>' + esc(person[i + 1] || 'Not provided') + '</dd></div>',
+        )
+        .join('') +
+      '</dl>'
+    : '';
+  src = d.sources
+    .filter((x) => x.k == k && x.party == party)
+    .map((x) => ({ ...x, left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
+    .filter((x) => x.left > 0.00001 && !lines.some((y) => y.key == x.key));
+  if (flow) {
+    billRows();
+    $('form').className = 'billing';
+  } else if (multi) {
+    $('#body').innerHTML =
+      card(
+        2,
+        cash ? 'Outstanding bills' : 'Pending delivery challans',
+        src.length
+          ? table(
+              'Use|Document|' + (cash ? 'Bill no.|Due|Amount (₹)' : 'Item|Pieces|Labour value'),
+              src.map((x, i) => [
+                '<input type=checkbox aria-label="Select ' + i + '" id=c' + i + ' ' + '' + '>',
+                esc(x.ref),
+                esc(x.item) + (cash ? '<br><small>FY ' + esc(x.fy) + '</small>' : ''),
+                cash ? money(x.left) : x.left,
+                cash
+                  ? '<input type=number min=0 step=any max=' + x.left + ' value=' + x.left + ' id=a' + i + '>'
+                  : money(x.r * x.left),
+              ]),
+            )
+          : '<p>No pending documents.</p>',
+      ) +
+      (cash
+        ? card(
+            3,
+            'Payment details',
+            grid(
+              field('method', 'Method', '', ['Cheque', 'Bank transfer', 'Cash', 'UPI']) +
+                field('cheque', 'Cheque / reference no.') +
+                field('bank', 'Cheque date', today, 'date'),
+            ),
+          )
+        : '');
+  } else if (one('opening'))
+    $('#body').innerHTML = card(2, 'Opening amount', grid(num('q', 'Amount (₹)', 10000)));
+  else {
+    $('#body').innerHTML = card(
+      2,
+      one('sales')
+        ? 'Items to bill'
+        : one('jobs')
+          ? 'Material & finished pieces'
+          : one('returns')
+            ? 'Return details'
+            : 'Item details',
+      (linked
+        ? grid(
+            field(
+              'source',
+              one('sales')
+                ? 'Open purchase orders'
+                : one('incoming')
+                  ? 'Our pending DC Out'
+                  : 'Pending documents',
+              '',
+              src
+                .map((x) => x.ref + '  ·  FY ' + x.fy + '  ·  ' + x.item + '  ·  ' + x.left + ' ' + x.u)
+                .concat(one('sales') ? ['＋ New item without PO'] : []),
+            ),
+          )
+        : '') + '<div id=entry></div><div id=lines></div>',
+    );
+    if (linked) {
+      if (one('incoming')) $('#source').selectedIndex = -1;
+      $('#source').onchange = entry;
+      if (manual && one('sales')) $('#source').selectedIndex = src.length;
+    }
+    entry();
+  }
+  if (!tax || !$('#taxPanel') || $('#taxPanel').dataset.party !== party) {
+    $('#summary').innerHTML = tax ? taxPanel() : '<section><div id=amount></div></section>';
+    if (tax) $('#taxPanel').dataset.party = party;
+  }
+  calc();
+}
+function entry() {
+  sel = linked ? src[$('#source').selectedIndex] : null;
+  manual = false;
+  let items = d.items.filter((x) =>
+    one('sales', 'orders') ? x[1] == 'Sales item' : one('jobs') ? x[1] == 'Labour charge' : true,
+  );
+  let proc = field('proc', 'Process', '', names('process')),
+    q = 0;
+  $('#entry').innerHTML =
+    linked && !sel && !one('sales')
+      ? src.length
+        ? '<p>Choose a pending DC above to enter a receipt.</p>'
+        : '<p>No pending items.</p>'
+      : (sel ? '<div id=balance class=balance></div>' : '') +
+        grid(
+          (sel
+            ? ''
+            : field(
+                'item',
+                one('jobs') ? 'Received item' : 'Item',
+                '',
+                items.map((x) => x[0]),
+                'required',
+              )) +
+            (one('jobs') ? num('weight', 'Received (kg)', 0) + num('raw', 'Material value (₹)', 0) : '') +
+            (one('jobs', 'orders', 'sales', 'out') ? proc : '') +
+            (one('jobs')
+              ? field(
+                  'finished',
+                  'Returnable item',
+                  '',
+                  items.map((x) => x[0]),
+                ) + num('scrap', 'Scrap per piece (kg)', 0)
+              : '') +
+            num(
+              'q',
+              one('delivery')
+                ? 'Delivery (pieces)'
+                : one('jobs')
+                  ? 'Returnable pieces'
+                  : one('incoming')
+                    ? 'Received quantity'
+                    : one('sales')
+                      ? 'Deliver now (' + (sel?.u || 'Nos') + ')'
+                      : 'Quantity (' + (sel?.u || items[0]?.[2] || 'Nos') + ')',
+              q,
+            ) +
+            (one('delivery') ? num('kg', 'Delivery weight (kg)', 40) : '') +
+            (one('returns', 'store')
+              ? ''
+              : num(
+                  'rate',
+                  one('delivery') ? 'Material / piece (₹)' : one('jobs') ? 'Labour / piece (₹)' : 'Rate (₹)',
+                  sel?.r ?? items[0]?.[5] ?? 0,
+                )),
+        ) +
+        '<div id=details></div>' +
+        row('<small id=unit></small>' + btn('＋ Add to list', 'addLine()', 'link'));
+  if (sel) {
+    $('#entry').insertAdjacentHTML(
+      'afterbegin',
+      '<div class=sourceLabel>' + esc(sel.ref) + ' · ' + esc(sel.item) + '</div>',
+    );
+    $('#q').max = sel.left;
+    if (one('sales', 'delivery')) $('#rate').readOnly = true;
+  }
+  if (one('orders', 'jobs')) $('#q').step = 1;
+  if ($('#item'))
+    $('#item').onchange = () => {
+      if ($('#rate')) $('#rate').value = items[$('#item').selectedIndex][5];
+      calc();
+    };
+  $('#lines').innerHTML = lines.length
+    ? table(
+        'Added item|Qty|Value|',
+        lines.map((x, i) => [
+          esc(x.item),
+          x.q,
+          money(x.q * x.r),
+          btn('Remove', 'remove-line:' + i + '', 'link'),
+        ]),
+      )
+    : '';
+  calc();
+}
+
+function current() {
+  let item = sel?.item || val('item'),
+    m = d.items.find((x) => x[0] == item);
+  return {
+    ...sel,
+    item,
+    q: N('q'),
+    r: N('rate'),
+    u: sel?.u || m?.[2],
+    process: val('proc') || sel?.process,
+    ref: sel?.ref || val('po'),
+    date: sel?.date || val('pod'),
+    finished: val('finished'),
+    weight: N('weight'),
+    kg: N('kg'),
+    raw: N('raw'),
+    scrap: N('scrap'),
+    hsn: m?.[3],
+  };
+}
+function addLine() {
+  if (!N('q') || !$('#q').reportValidity()) return;
+  lines.push(current());
+  refresh();
+  if ($('#q')) $('#q').value = 0;
+  calc();
+}
+function calc() {
+  if (!$('#amount')) return;
+  let q = N('q'),
+    x = current();
+  if ($('#balance') && sel)
+    $('#balance').innerHTML =
+      row(
+        '<span>Ordered　<b>' +
+          sel.q +
+          '</b></span><span>Previously recorded　<b>' +
+          (sel.q - sel.left) +
+          '</b></span><span>Remaining after this entry　<b>' +
+          +(sel.left - q).toFixed(3) +
+          ' ' +
+          sel.u +
+          '</b></span>',
+      ) +
+      '<progress max="' +
+      sel.q +
+      '" value="' +
+      (sel.q - sel.left + q) +
+      '"></progress>';
+  if ($('#details'))
+    $('#details').innerHTML = one('jobs')
+      ? '<div class="balance jobMetrics"><span>Material per piece</span><b>' +
+        money(q ? x.raw / q : 0) +
+        '</b><span>Total scrap</span><b>' +
+        +(q * x.scrap).toFixed(3) +
+        ' kg</b></div>'
+      : sel
+        ? '<div class=hint>' +
+          esc(sel.process) +
+          (one('delivery') ? '　 ·　 Labour ' + money(sel.lc) + ' per piece excluded' : '') +
+          '　 ·　 ' +
+          esc(sel.date) +
+          '</div>'
+        : '';
+  if ($('#unit')) $('#unit').textContent = x.u ? 'Unit · ' + x.u : '';
+  picked = flow
+    ? draft()
+    : multi
+      ? src.flatMap((s, i) => {
+          let check = $('#c' + i)?.checked;
+          if (cash) $('#a' + i).disabled = !check;
+          return check ? [{ ...s, q: cash ? N('a' + i) : s.left }] : [];
+        })
+      : one('opening')
+        ? [{ item: val('side'), q: 1, r: q }]
+        : [...lines, ...(q ? [x] : [])];
+  sub = picked.reduce((a, b) => a + b.q * b.r, 0);
+  discount = N('discount');
+  if (tax) calculateTax();
+  else total = sub - discount;
+  if (flow) {
+    let submit = $('form footer .primary');
+    submit.disabled = !picked.length;
+    submit.textContent = 'Save & preview →';
+    if (!$('#bar')) submit.insertAdjacentHTML('beforebegin', '<b id=bar></b>');
+    $('#bar').textContent = picked.length
+      ? one('returns')
+        ? picked.length + ' selected'
+        : money(total)
+      : '';
+  }
+  if (!flow && !one('opening')) $('form footer .primary').disabled = !picked.length;
+  if (tax) return;
+  $('#amount').innerHTML =
+    row(
+      '<b>' +
+        (one('delivery')
+          ? 'Material value'
+          : one('returns', 'store')
+            ? 'Items listed'
+            : cash
+              ? 'Amount now'
+              : tax
+                ? 'Total including GST'
+                : 'Total value') +
+        '</b><span class=total>' +
+        (one('returns', 'store') ? picked.length : money(total)) +
+        '</span>',
+    ) +
+    (cash
+      ? '<p>Still due on selected bills <strong>' +
+        money(picked.reduce((a, b) => a + b.left - b.q, 0)) +
+        '</strong></p>'
+      : '');
+}
+async function save(e) {
+  e.preventDefault();
+  if (!syncNo()) return $('#date').reportValidity();
+  calc();
+  if (!party.trim()) return alert('Choose a customer or supplier first.');
+  if (!picked.length || picked.some((x) => x.q <= 0) || total < 0)
+    return alert('Check the quantity or amount before saving.');
+  if (picked.some((x) => !x.item && !one('opening'))) return alert('Choose an item before saving.');
+  let f = Object.fromEntries(
+      all('form input[id]:not([role=combobox]),form select[id]').map((el) => [el.id, el.value]),
+    ),
+    rec = {
+      id: d.log[updating]?.id || uid(),
+      fy: fiscalYear(f.date),
+      k,
+      title,
+      f,
+      picked,
+      sub,
+      total,
+      discount,
+      co: d.co?.slice(),
+      person: d[supplier || (one('opening') && $('#side').selectedIndex) ? 'suppliers' : 'customers'].find(
+        (x) => x[0] == f.who,
+      ),
+    };
+  if (tax) rec.tax = breakdown;
+  d.last = f.who;
+  if (updating >= 0) {
+    let prev = d.log[updating];
+    if (d.sources.some((x) => x.originId === prev.id && d.used[x.key]))
+      return alert('This order already has deliveries. Its original details are preserved.');
+    d.sources = d.sources.filter((x) => x.originId !== prev.id);
+    d.log.splice(updating, 1);
+  }
+  d.log.unshift(rec);
+  if (tax) d.taxRates = breakdown.rates;
+  function source(target, ref, item, q, r, u = 'Nos', extra = {}) {
+    d.sources.unshift({
+      originId: rec.id,
+      fy: rec.fy,
+      origin: f.no,
+      k: target,
+      party: f.who,
+      ref,
+      item,
+      q,
+      r,
+      u,
+      key: uid(),
+      date: f.date,
+      ...extra,
+    });
+  }
+  for (let x of picked) {
+    if (x.key) d.used[x.key] = (d.used[x.key] || 0) + x.q;
+    if (one('orders', 'out'))
+      source(one('orders') ? 'sales' : 'incoming', f.po || f.no, x.item, x.q, x.r, x.u, {
+        hsn: x.hsn,
+        process: x.process,
+        date: f.pod || f.date,
+      });
+    if (one('jobs')) {
+      let a = {
+        process: x.process,
+        job: f.ref || f.order || f.no,
+        lc: x.r,
+        hsn: d.items.find((m) => m[0] == x.finished)?.[3],
+      };
+      source('returns', (f.order || f.no) + ' · Material', x.item, x.weight, 0, 'Kg', {
+        ...a,
+        hsn: d.items.find((m) => m[0] == x.item)?.[4],
+      });
+      source('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(4), 0, 'Kg', {
+        ...a,
+        hsn: '—',
+      });
+      source('delivery', f.order, x.finished, x.q, x.raw / x.q, 'Nos', a);
+    }
+    if (one('delivery'))
+      source('invoice', f.no, x.item, x.q, x.lc, 'Nos', { job: x.job, process: x.process, hsn: x.hsn });
+  }
+  if (tax || one('opening', 'incoming'))
+    source(
+      supplier || f.side?.includes('Cr') ? 'payment' : 'collection',
+      title,
+      f.bill || f.dc || f.no,
+      total,
+      1,
+    );
+  if (!(await persist())) return;
+  start();
+  preview(rec, true);
+}
+function historyList() {
+  show(
+    table(
+      'Number|Name|Date|',
+      d.log.flatMap((r, i) =>
+        r.k == k
+          ? [
+              [
+                esc(documentNumber(r.f.no)),
+                esc(r.f.who),
+                r.f.date,
+                btn('View', 'view:' + i + '', 'link') +
+                  (one('orders') ? btn('Edit', 'editOrder(' + i + ')', 'link') : ''),
+              ],
+            ]
+          : [],
+      ),
+    ) + (d.log.some((r) => r.k == k) ? '' : 'No entries saved yet.'),
+  );
+}
+function editOrder(i) {
+  dlg.close();
+  start();
+  updating = i;
+  let r = d.log[i];
+  for (let [key, v] of Object.entries(r.f)) if ($('#' + key)) $('#' + key).value = v;
+  syncNo();
+  lines = [...r.picked];
+  refresh();
+  $('#q').value = 0;
+  calc();
+}
+function preview(r, saved = false) {
+  if (['sales', 'invoice', 'delivery', 'returns', 'out'].includes(r.k)) return paper(r, saved);
+  let deliveries =
+    r.k == 'orders'
+      ? d.log
+          .filter((y) => y.k == 'sales')
+          .flatMap((y) =>
+            y.picked
+              .filter((x) => d.sources.some((v) => v.originId === r.id && v.key == x.key))
+              .map((x) => [esc(documentNumber(y.f.no)), y.f.date, esc(x.item), x.q]),
+          )
+      : [];
+  show(
+    (saved ? '<div class=balance>✓ Saved ' + esc(documentNumber(r.f.no)) + '</div>' : '') +
+      '<h2>' +
+      esc(r.f.who) +
+      '</h2><p>' +
+      esc(documentNumber(r.f.no)) +
+      ' · ' +
+      r.f.date +
+      '　' +
+      esc(
+        r.f.direction || r.f.po || r.f.ref || (r.k === 'incoming' && r.f.dc ? 'Supplier’s DC ' + r.f.dc : ''),
+      ) +
+      '</p>' +
+      table(
+        'Item|Qty|Rate|Value',
+        r.picked.map((x) => [esc(x.item), x.q, money(x.r), money(x.q * x.r)]),
+      ) +
+      (r.tax?.inclusive != null
+        ? '<section id=taxPanel>' +
+          [
+            ['Total before tax', r.tax.taxable, 'before'],
+            ...taxes.map((t, i) => [t + ' (' + r.tax.rates[i] + '%)', r.tax.amounts[i]]),
+            ['Total tax', r.tax.inclusive - r.tax.taxable, 'sum'],
+            ['Total including tax', r.tax.inclusive, 'gross'],
+            ['Discount (' + r.tax.percent + '%)', -r.tax.discount, 'saving'],
+            ['Round off', r.tax.round],
+            ['Final total', r.total, 'final'],
+          ]
+            .map(
+              ([title, value, cls]) =>
+                '<div class="ledgerRow ' +
+                (cls || '') +
+                '"><strong>' +
+                esc(title) +
+                '</strong><div></div><output class=figure>' +
+                money(value) +
+                '</output></div>',
+            )
+            .join('') +
+          '</section>'
+        : (r.tax
+            ? table('Taxable value|' + taxes.join('|') + '|Round off', [
+                [
+                  money(r.tax.taxable),
+                  ...r.tax.amounts.map((v, i) => r.tax.rates[i] + '% · ' + money(v)),
+                  money(r.tax.round),
+                ],
+              ])
+            : '') + row('<b>Total</b>' + money(r.total))) +
+      (deliveries.length
+        ? '<h2>Delivery history</h2>' + table('Invoice|Date|Item|Delivered', deliveries)
+        : '') +
+      (saved && one('orders', 'jobs')
+        ? btn(
+            one('orders') ? 'Create sales bill' : 'Create delivery challan',
+            one('orders') ? "go('sales')" : "go('delivery')",
+            'primary',
+          )
+        : ''),
+  );
+}
+
+const taxes = ['CGST', 'SGST', 'IGST'];
+let breakdown;
+function taxPanel() {
+  const rates = d.taxRates || (d.mode === 'IGST' ? [0, 0, d.gst] : [d.gst / 2, d.gst / 2, 0]);
+  function box(id, label, v, rate = false) {
+    return (
+      '<div class="currency ' +
+      (rate ? 'percent' : '') +
+      '"><input type=number required step="' +
+      (rate ? 'any' : '0.01') +
+      '" ' +
+      (id === 'rounding' ? '' : 'min=0') +
+      ' aria-label="' +
+      label +
+      '" id="' +
+      id +
+      '" value="' +
+      v +
+      '" data-tax-field data-select><span>' +
+      (rate ? '%' : '₹') +
+      '</span></div>'
+    );
+  }
+  const line = (name, id, rate = '', cls = '') =>
+    '<div class="ledgerRow ' +
+    cls +
+    '"><strong>' +
+    name +
+    '</strong><div>' +
+    rate +
+    '</div><div class=figure><output id="out' +
+    id +
+    '"></output>' +
+    (id === 'taxable' || id === 'netvalue' || id === 'rounding' || /^tax[0-2]$/.test(id)
+      ? box(id, name, 0)
+      : '') +
+    '</div></div>';
+  return (
+    '<section id=taxPanel>' +
+    row(
+      '<h2><i>3</i> Bill summary</h2>' +
+        row(
+          btn('Edit amounts', 'toggleAmounts(this)', 'link') + btn('Reset amounts', 'resetAmounts()', 'link'),
+        ),
+    ) +
+    line('Total before tax', 'taxable', '', 'before') +
+    '<div class="ledgerRow captions"><span>Tax</span><span>Rate</span><span>Tax amount</span></div>' +
+    taxes
+      .map((t, i) => line(t, 'tax' + i, box('rate' + i, t + ' rate', rates[i], true), 'component'))
+      .join('') +
+    line('Total tax', 'sumtax', '', 'sum') +
+    line('Total including tax', 'gross', '', 'gross') +
+    line('Discount', 'saving', box('discount', 'Discount percentage', 0, true), 'saving') +
+    line('Round off', 'rounding', '', 'rounding') +
+    '<div id=notice></div>' +
+    line('Final total', 'netvalue', '', 'final') +
+    '<div id=amount></div></section>'
+  );
+}
+function toggleAmounts(button) {
+  let edit = $('#taxPanel').classList.toggle('editing');
+  button.textContent = edit ? 'Done editing' : 'Edit amounts';
+}
+function resetAmounts() {
+  all('#taxPanel [data-fixed]').forEach((el) => delete el.dataset.fixed);
+  calc();
+}
+function taxEdit(el) {
+  let id = el.id;
+  if (id.startsWith('rate')) delete $('#tax' + id.slice(-1)).dataset.fixed;
+  else if (id !== 'discount') el.dataset.fixed = 'yes';
+  if (id !== 'netvalue') delete $('#netvalue').dataset.fixed;
+  if (id === 'netvalue') delete $('#rounding').dataset.fixed;
+}
+function calculateTax() {
+  const cents = (n) => Math.round((n + Number.EPSILON) * 100);
+  function assign(id, v) {
+    let el = $('#' + id);
+    if (!el.dataset.fixed) el.value = (v / 100).toFixed(2);
+    el.parentNode.classList.toggle('fixed', !!el.dataset.fixed);
+    return cents(+el.value);
+  }
+  const base = cents(sub);
+  $('#discount').max = 100;
+  let taxable = assign('taxable', Math.max(0, base));
+  let rates = taxes.map((_, i) => N('rate' + i));
+  let amounts = rates.map((r, i) => assign('tax' + i, Math.round((taxable * r) / 100 + 1e-8)));
+  let sum = amounts.reduce((a, b) => a + b, 0),
+    gross = taxable + sum;
+  const percent = N('discount'),
+    saving = Math.round((gross * percent) / 100 + 1e-8),
+    inclusive = gross;
+  discount = saving / 100;
+  gross -= saving;
+  let target = $('#netvalue').dataset.fixed;
+  let round = assign(
+    'rounding',
+    target ? cents(N('netvalue')) - gross : Math.round(gross / 100) * 100 - gross,
+  );
+  total = assign('netvalue', gross + round) / 100;
+  let output = (id, v, sign = '') => ($('#out' + id).textContent = sign + money(Math.abs(v) / 100));
+  output('taxable', taxable);
+  amounts.forEach((v, i) => output('tax' + i, v));
+  output('sumtax', sum, sum ? '+ ' : '');
+  output('gross', inclusive);
+  output('saving', saving, saving ? '− ' : '');
+  output('rounding', round, round < 0 ? '− ' : round ? '+ ' : '');
+  output('netvalue', cents(total), total < 0 ? '− ' : '');
+  breakdown = {
+    percent,
+    discount,
+    inclusive: inclusive / 100,
+    rates,
+    amounts: amounts.map((v) => v / 100),
+    taxable: taxable / 100,
+    round: round / 100,
+    adjustment: (taxable - base) / 100,
+  };
+  let fixed = all('#taxPanel [data-fixed]').map((el) => el.getAttribute('aria-label'));
+  $('#notice').textContent = fixed.length
+    ? 'Manual values stay fixed until recalculated. ' +
+      fixed.join(', ') +
+      (target ? ' · Round off balances the net value.' : '')
+    : '';
+}

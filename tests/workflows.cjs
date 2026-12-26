@@ -13,6 +13,8 @@ const { chromium } = require('playwright'),
         hasTouch: phone,
       });
     p.setDefaultTimeout(6000);
+    const production = process.argv.includes('--production');
+    const navigate = production && (await require('./api-fixture.cjs')(p));
     let step = '',
       errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
@@ -24,10 +26,10 @@ const { chromium } = require('playwright'),
       fill = (id, v) => p.fill('#' + id, String(v)),
       go = async (k) => {
         step = k;
+        if (production) return navigate(k);
         await p.goto(
-          require('node:url').pathToFileURL(
-            require('node:path').join(__dirname, '../mockups', k + '.html'),
-          ).href + '?practice=samples',
+          require('node:url').pathToFileURL(require('node:path').join(__dirname, '../mockups', k + '.html'))
+            .href + '?practice=samples',
         );
         await p.waitForSelector('.testing');
       },
@@ -39,11 +41,7 @@ const { chromium } = require('playwright'),
       };
     const check = async () => {
       const overflow = await p.evaluate(() =>
-        [
-          ...document.querySelectorAll(
-            'main,form>section,.filterFields,.lookup,.reportFields,.sampleSwitch',
-          ),
-        ]
+        [...document.querySelectorAll('main,form>section,.filterFields,.lookup,.reportFields,.sampleSwitch')]
           .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 2)
           .map((e) => e.className || e.tagName),
       );
@@ -53,7 +51,9 @@ const { chromium } = require('playwright'),
       await check();
       await click('form footer .primary');
       await p.waitForSelector('dialog[open]');
-      const rec = await p.evaluate(() => JSON.parse(recordStore.getItem(storage)).log[0]);
+      const rec = production
+        ? await p.evaluate(() => d.log[0])
+        : await p.evaluate(() => JSON.parse(recordStore.getItem(storage)).log[0]);
       assert.equal(rec.f.no, no);
       if (total != null) assert.equal(rec.total, total);
       if (['sales', 'invoice', 'out', 'returns', 'delivery'].includes(step)) {
@@ -74,6 +74,7 @@ const { chromium } = require('playwright'),
       await p.evaluate(() => (location.hash = 'bank'));
       await fill('co4', 'Test bank');
       await click('#profile .primary');
+      await p.waitForSelector('body:not([inert])');
       for (const key of ['out', 'purchase', 'store']) {
         await go(key);
         if (key === 'store') {
@@ -100,7 +101,10 @@ const { chromium } = require('playwright'),
         } else if (k !== 'process') await fill('f1', 'Test address');
         await click('form footer .primary');
         await check();
-        assert((await p.innerText('main .scroll')).includes(name));
+        await p.waitForFunction(
+          (name) => document.querySelector('main .scroll').innerText.includes(name),
+          name,
+        );
       }
       await go('opening');
       await pick('who', c);
@@ -320,10 +324,12 @@ const { chromium } = require('playwright'),
         [500, 155, 345],
         [100, 25, 75],
       ]);
-      await Promise.all([p.waitForEvent('load'), p.getByText('Reset samples').click()]);
-      await p.waitForSelector('#state');
-      await fill('query', 'Vertex');
-      assert.equal(await p.evaluate(() => model.rows.length), 0);
+      if (!production) {
+        await Promise.all([p.waitForEvent('load'), p.getByText('Reset samples').click()]);
+        await p.waitForSelector('#state');
+        await fill('query', 'Vertex');
+        assert.equal(await p.evaluate(() => model.rows.length), 0);
+      }
       assert.deepEqual(errors, []);
       console.log(width, 'passed');
     } catch (e) {
@@ -331,11 +337,9 @@ const { chromium } = require('playwright'),
       console.error(
         width,
         step,
-        e.message.slice(0, 240),
+        e.stack.slice(0, 330),
         errors,
-        await p
-          .evaluate(() => [...document.querySelectorAll(':invalid')].map((x) => x.id))
-          .catch(() => []),
+        await p.evaluate(() => [...document.querySelectorAll(':invalid')].map((x) => x.id)).catch(() => []),
       );
     } finally {
       await p.close();

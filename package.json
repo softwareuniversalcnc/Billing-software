@@ -1,0 +1,16 @@
+{
+  "name": "universal-cnc-billing",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test tests/production.test.mjs",
+    "test:screens": "npm test && node tests/access.cjs && node tests/workflows.cjs --production"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

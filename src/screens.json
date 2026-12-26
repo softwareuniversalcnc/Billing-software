@@ -1,0 +1,135 @@
+[
+  {
+    "key": "items",
+    "title": "Items",
+    "group": "Masters",
+    "description": "Keep product prices, labour rates and company supplies in one place.",
+    "path": "items"
+  },
+  {
+    "key": "customers",
+    "title": "Customers",
+    "group": "",
+    "description": "Add customer details once to reuse them on orders and bills.",
+    "path": "customers"
+  },
+  {
+    "key": "suppliers",
+    "title": "Suppliers",
+    "group": "",
+    "description": "Keep supplier details ready for purchases and payments.",
+    "path": "suppliers"
+  },
+  {
+    "key": "process",
+    "title": "Processes",
+    "group": "",
+    "description": "List the machining work you do.",
+    "path": "processes"
+  },
+  {
+    "key": "opening",
+    "title": "Opening balances",
+    "group": "",
+    "description": "Record what was owed when you started using this book.",
+    "path": "opening-balances"
+  },
+  {
+    "key": "orders",
+    "title": "Sales orders",
+    "group": "Sales",
+    "description": "Enter the customer’s purchase order before you deliver.",
+    "path": "sales-orders"
+  },
+  {
+    "key": "sales",
+    "title": "Sales bill",
+    "group": "",
+    "description": "Bill part of an order or add an item without a purchase order.",
+    "path": "sales-invoice"
+  },
+  {
+    "key": "jobs",
+    "title": "Job orders",
+    "group": "Labour charges",
+    "description": "Record material received and what you’ll return after machining.",
+    "path": "job-orders"
+  },
+  {
+    "key": "returns",
+    "title": "Material & scrap return",
+    "group": "",
+    "description": "Send unused material or scrap back to the customer.",
+    "path": "material-scrap-return"
+  },
+  {
+    "key": "delivery",
+    "title": "Delivery challan",
+    "group": "",
+    "description": "Send finished pieces back. Labour will be billed separately.",
+    "path": "delivery-challan"
+  },
+  {
+    "key": "invoice",
+    "title": "Invoice against DC",
+    "group": "",
+    "description": "Select the delivery challans to include in one labour invoice.",
+    "path": "invoice-against-dc"
+  },
+  {
+    "key": "out",
+    "title": "Supplier DC out",
+    "group": "Purchases",
+    "description": "Send material to a supplier for labour work or processing.",
+    "path": "supplier-dc-out"
+  },
+  {
+    "key": "incoming",
+    "title": "Supplier DC in",
+    "group": "",
+    "description": "Record work received against an outgoing challan.",
+    "path": "supplier-dc-in"
+  },
+  {
+    "key": "purchase",
+    "title": "Purchase entry",
+    "group": "",
+    "description": "Enter the supplier’s bill and any discount.",
+    "path": "purchase-entry"
+  },
+  {
+    "key": "collection",
+    "title": "Collections",
+    "group": "Money",
+    "description": "Record money received from a customer.",
+    "path": "collections"
+  },
+  {
+    "key": "payment",
+    "title": "Payments",
+    "group": "",
+    "description": "Record money paid to a supplier.",
+    "path": "payments"
+  },
+  {
+    "key": "store",
+    "title": "Store issue & receipt",
+    "group": "Stock",
+    "description": "Record supplies taken from or returned to the store.",
+    "path": "stock-movements"
+  },
+  {
+    "key": "reports",
+    "title": "Reports",
+    "group": "",
+    "description": "",
+    "path": "reports"
+  },
+  {
+    "key": "settings",
+    "title": "Settings",
+    "group": "",
+    "description": "",
+    "path": "settings"
+  }
+]

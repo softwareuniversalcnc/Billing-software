@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Universal Automation · Billing</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script defer src="/session.js"></script>
+  </head>
+  <body>
+    <main>
+      <header><span aria-hidden="true">UA</span>Universal Automation</header>
+      <section>
+        <p class="status">Billing &amp; accounts</p>
+        <h1>Admin sign in</h1>
+        <form hidden method="post" action="/api/session">
+          <label>Username<input name="username" autocomplete="username" required /></label>
+          <label
+            >Password<input name="password" type="password" autocomplete="current-password" required
+          /></label>
+          <button>Sign in</button>
+        </form>
+        <p role="status">Checking access…</p>
+        <button id="retry" hidden>Try again</button>
+        <noscript>Enable JavaScript to open billing.</noscript>
+      </section>
+    </main>
+  </body>
+</html>

@@ -8,3 +8,7 @@ node_modules/
 *.pem
 *.key
 /A4-Review/
+
+/dist/
+*.sqlite-*
+*.db-*

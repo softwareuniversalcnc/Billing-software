@@ -1,0 +1,98 @@
+let { data: d, revision } = window.billingState;
+let snapshot = structuredClone(d);
+let saving = false;
+function needsSetup() {
+  const parties = supplier ? 'suppliers' : 'customers';
+  const required = one('store')
+    ? ['items']
+    : one('opening')
+      ? [$('#side')?.selectedIndex ? 'suppliers' : 'customers']
+      : [parties];
+  if (one('opening') && (d.customers.length || d.suppliers.length)) return false;
+  if (one('orders', 'jobs', 'out', 'purchase')) required.push('items');
+  if (one('orders', 'jobs', 'out')) required.push('process');
+  const missing = required.find((key) => !d[key].length);
+  const category = one('orders') ? 'Sales item' : one('jobs') ? 'Labour charge' : '';
+  const itemMissing = category && !d.items.some((row) => row[1] === category);
+  if (!missing && !itemMissing) return false;
+  const key = missing || 'items';
+  const noun = {
+    customers: 'customer',
+    suppliers: 'supplier',
+    items: itemMissing ? category.toLowerCase() : 'item',
+    process: 'process',
+  }[key];
+  main.innerHTML =
+    topbar +
+    '<section class="setup"><h2>Add ' +
+    (noun === 'item' ? 'an ' : 'a ') +
+    noun +
+    ' to get started</h2><p>Save the details in Masters, then return to this screen.</p><a href="' +
+    route(key) +
+    '">Open ' +
+    P.find((row) => row[0] === key)[1] +
+    ' →</a></section>';
+  return true;
+}
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload();
+});
+async function persist() {
+  if (saving) return false;
+  saving = true;
+  document.body.inert = true;
+  const changes = {};
+  for (const key of Object.keys(d)) {
+    if (key === 'log' || key === 'sources') {
+      const id = key === 'log' ? 'id' : 'key';
+      const old = new Map(snapshot[key].map((row) => [row[id], row]));
+      const upsert = d[key].filter((row) => {
+        const before = old.get(row[id]);
+        old.delete(row[id]);
+        return JSON.stringify(before) !== JSON.stringify(row);
+      });
+      if (upsert.length || old.size) changes[key] = { upsert, remove: [...old.keys()] };
+    } else if (JSON.stringify(d[key]) !== JSON.stringify(snapshot[key])) changes[key] = d[key];
+  }
+  try {
+    const response = await fetch('/api/workspace', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision, changes }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (response.status === 409) {
+      alert('Another device saved changes. Reload before trying again.');
+      location.reload();
+      return false;
+    }
+    if (response.status === 401) {
+      alert('Your session expired. Sign in again.');
+      location.reload();
+      return false;
+    }
+    if (!response.ok) throw Error();
+    const result = await response.json();
+    if (result.revision == null || result.revision === revision) throw Error();
+    revision = result.revision;
+    snapshot = structuredClone(d);
+    return true;
+  } catch {
+    d = structuredClone(snapshot);
+    alert('Save could not be confirmed. Check saved records before retrying.');
+    return false;
+  } finally {
+    document.body.inert = false;
+    saving = false;
+  }
+}
+async function signOut() {
+  if (!confirm('Sign out and discard any unsaved changes?')) return;
+  try {
+    const response = await fetch('/api/session', { method: 'DELETE' });
+    if (!response.ok && response.status !== 401) throw Error();
+    location.replace('/');
+  } catch {
+    alert('Sign out failed. Check your connection and try again.');
+  }
+}
