@@ -23,7 +23,7 @@ async function connect(credentials) {
     if (response.status === 503 && (await response.json()).error === 'setup') {
       form.hidden = true;
       message.textContent =
-        'Admin sign-in needs a password. Set ADMIN_PASSWORD in Netlify to at least 16 characters and redeploy.';
+        'Admin sign-in needs a password. Set ADMIN_PASSWORD in Netlify to at least 8 characters and redeploy.';
       retry.hidden = false;
       return;
     }

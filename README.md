@@ -14,7 +14,7 @@ Use only the Universal CNC production site. In the production deploy context, se
 
 - `TURSO_DATABASE_URL` must match the dedicated URL in .env.example.
 - `TURSO_AUTH_TOKEN` is a write-capable database token with permission to create tables.
-- `ADMIN_PASSWORD` is a unique random password of at least 16 characters. The username is `admin`.
+- `ADMIN_PASSWORD` is a unique random password of at least 8 characters. The username is `admin`.
 
 Keep secrets out of Git, static files and preview contexts. Netlify site protection is separate from app sign-in. The first session request creates the schema transactionally. Sign-in establishes a 12-hour HttpOnly cookie. Changing the password and redeploying invalidates previous sessions.
 

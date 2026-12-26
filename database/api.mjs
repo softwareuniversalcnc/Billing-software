@@ -37,7 +37,7 @@ export function createApi({ connect, password }) {
       !request.headers.get('content-type')?.startsWith('application/json')
     )
       return reply(415);
-    if (!password || password.length < 16) return reply(503, { error: 'setup' });
+    if (!password || password.length < 8) return reply(503, { error: 'setup' });
     try {
       ready ??= Promise.resolve()
         .then(async () => {

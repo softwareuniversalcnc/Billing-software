@@ -31,3 +31,23 @@ test('only production routes and public assets are published', async () => {
     assert.match(html, /src="\/session.js"/);
   }
 });
+
+test('admin setup rejects seven characters and accepts eight', async () => {
+  const { createApi } = await import('../database/api.mjs');
+  const { createClient } = await import('@libsql/client');
+  const db = createClient({ url: 'file::memory:' });
+  const origin = 'https://billing.test';
+  try {
+    for (const [password, expected] of [['1234567', 503], ['12345678', 200]]) {
+      const api = createApi({ password, connect: () => db });
+      const response = await api(new Request(origin + '/api/session', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password }),
+      }));
+      assert.equal(response.status, expected);
+    }
+  } finally {
+    db.close();
+  }
+});
