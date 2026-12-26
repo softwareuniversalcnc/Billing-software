@@ -150,7 +150,7 @@
  anchor.append(b);els.push(b)
  })
  }
- const rows=entries.map((list,i)=>({el:els[i],x:list[0],text:list.map(x=>[x.ref,x.origin,x.job,x.item,x.process,x.date,x.fy,'IT-'+d.items.find(m=>m[0]===x.item)?.[6]].join(' ')).join(' ')}))
+ const rows=entries.map((list,i)=>({el:els[i],x:list[0],text:list.map(x=>[x.ref,x.origin,x.job,x.jobOrderNumber,x.item,x.process,x.date,x.fy,'IT-'+d.items.find(m=>m[0]===x.item)?.[6]].join(' ')).join(' ')}))
  const label=one('sales')?'purchase orders':incoming?'supplier DCs':inv?'delivery challans':cash?'bills':'job orders'
  toolbar(anchor,rows,{name:'Search '+label,placeholder:cash?'Bill number or document':inv?'DC, reference or item':one('sales')?'PO, sales order or item':incoming?'DC number or item':'Job number, reference or item',fields:[
  cash?['Document',r=>r.x.ref]:inv?['DC date',r=>r.x.date]:['Process',r=>r.x.process],

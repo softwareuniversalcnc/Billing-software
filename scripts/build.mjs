@@ -15,7 +15,10 @@ write(
   'dist/session.js',
   source('session.js').replace('SCREEN_PATHS', JSON.stringify(screens.map((s) => s.path))),
 );
-write('dist/application.css', combine(['workspace', 'documents', 'responsive', 'filters', 'reports'], 'css'));
+write(
+  'dist/application.css',
+  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits'], 'css'),
+);
 for (const { key, path, title } of screens) {
   const root = 'dist/' + path;
   mkdirSync(root);
@@ -28,7 +31,7 @@ for (const { key, path, title } of screens) {
       ',route=key=>(' +
       JSON.stringify(paths) +
       ')[key]',
-    combine(['records', 'workspace', 'documents', 'printing', 'actions'], 'js'),
+    combine(['records', 'workspace', 'documents', 'printing', 'limits', 'actions'], 'js'),
     key === 'reports' ? "document.body.classList.add('reporting')" : '',
     key === 'settings'
       ? source('settings.js')

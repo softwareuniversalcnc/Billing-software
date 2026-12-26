@@ -142,13 +142,13 @@ let items=d.items.filter(x=>one('sales','orders')?x[1]=='Sales item':one('jobs')
 let proc=field('proc','Process','',names('process')),q=0
 $('#entry').innerHTML=(linked&&!sel&&!one('sales'))?(src.length?'<p>Choose a pending DC above to enter a receipt.</p>':'<p>No pending items.</p>'):(sel?'<div id=balance class=balance></div>':'')+grid((sel?'':field('item',one('jobs')?'Received item':'Item','',items.map(x=>x[0]),'required'))+(one('jobs')?num('weight','Received (kg)',0)+num('raw','Material value (₹)',0):'')+(one('jobs','orders','sales','out')?proc:'')+(one('jobs')?field('finished','Returnable item','',items.map(x=>x[0]))+num('scrap','Scrap per piece (kg)',0):'')+num('q',one('delivery')?'Delivery (pieces)':one('jobs')?'Returnable pieces':one('incoming')?'Received quantity':one('sales')?'Deliver now ('+(sel?.u||'Nos')+')':'Quantity ('+(sel?.u||items[0]?.[2]||'Nos')+')',q)+(one('delivery')?num('kg','Delivery weight (kg)',40):'')+(one('returns','store')?'':num('rate',one('delivery')?'Material / piece (₹)':one('jobs')?'Labour / piece (₹)':'Rate (₹)',sel?.r??items[0]?.[5]??0)))+'<div id=details></div>'+row('<small id=unit></small>'+btn('＋ Add to list','addLine()','link'))
 if(sel){$('#entry').insertAdjacentHTML('afterbegin','<div class=sourceLabel>'+esc(sel.ref)+' · '+esc(sel.item)+'</div>');$('#q').max=sel.left;if(one('sales','delivery'))$('#rate').readOnly=true}
-if(one('orders','jobs'))$('#q').step=1;if($('#item'))$('#item').onchange=()=>{if($('#rate'))$('#rate').value=items[$('#item').selectedIndex][5];calc()}
+if ($('#q')) $('#q').step=one('jobs')||isPieces(current().u)?1:'any';if($('#item'))$('#item').onchange=()=>{$('#q').step=one('jobs')||isPieces(current().u)?1:'any';if($('#rate'))$('#rate').value=items[$('#item').selectedIndex][5];calc()}
 $('#lines').innerHTML=lines.length?table('Added item|Qty|Value|',lines.map((x,i)=>[esc(x.item),x.q,money(x.q*x.r),btn('Remove','lines.splice('+i+',1);refresh()','link')])):''
 calc()}
 
 function current(){let item=sel?.item||val('item'),m=d.items.find(x=>x[0]==item)
 return {...sel,item,q:N('q'),r:N('rate'),u:sel?.u||m?.[2],process:val('proc')||sel?.process,ref:sel?.ref||val('po'),date:sel?.date||val('pod'),finished:val('finished'),weight:N('weight'),kg:N('kg'),raw:N('raw'),scrap:N('scrap'),hsn:m?.[3]}}
-function addLine(){if(!N('q')||!$('#q').reportValidity())return;lines.push(current());refresh();if($('#q'))$('#q').value=0;calc()}
+function addLine(){if(!validLine())return;lines.push(current());refresh();if($('#q'))$('#q').value=0;calc()}
 function calc(){if(!$('#amount'))return
 let q=N('q'),x=current()
 if($('#balance')&&sel)$('#balance').innerHTML=row('<span>Ordered　<b>'+sel.q+'</b></span><span>Previously recorded　<b>'+(sel.q-sel.left)+'</b></span><span>Remaining after this entry　<b>'+ +(sel.left-q).toFixed(3)+' '+sel.u+'</b></span>')+'<progress max="'+sel.q+'" value="'+(sel.q-sel.left+q)+'"></progress>'
@@ -164,7 +164,8 @@ if(flow){
 }
 if(!flow&&!one('opening'))$('form footer .primary').disabled=!picked.length
 if(tax)return;$('#amount').innerHTML=row('<b>'+(one('delivery')?'Material value':one('returns','store')?'Items listed':cash?'Amount now':tax?'Total including GST':'Total value')+'</b><span class=total>'+(one('returns','store')?picked.length:money(total))+'</span>')+(cash?'<p>Still due on selected bills <strong>'+money(picked.reduce((a,b)=>a+b.left-b.q,0))+'</strong></p>':'')}
-function save(e){e.preventDefault();if(!syncNo())return $('#date').reportValidity();calc();if(!party.trim())return alert('Choose a customer or supplier first.');if(!picked.length||picked.some(x=>x.q<=0)||total<0)return alert('Check the quantity or amount before saving.')
+function save(e){e.preventDefault();if(!syncNo())return $('#date').reportValidity();calc();if(!validDocument())return;
+  if(!party.trim())return alert('Choose a customer or supplier first.');if(!picked.length||picked.some(x=>x.q<=0)||total<0)return alert('Check the quantity or amount before saving.')
 let f=Object.fromEntries(all('form input[id]:not([role=combobox]),form select[id]').map(el=>[el.id,el.value])),rec={id:d.log[updating]?.id||uid(),fy:fiscalYear(f.date),k,title,f,picked,sub,total,discount,co:d.co?.slice(),person:d[supplier||one('opening')&&$('#side').selectedIndex?'suppliers':'customers'].find(x=>x[0]==f.who)};if(tax)rec.tax=breakdown;d.last=f.who
 if(updating>=0){let prev=d.log[updating];if(d.sources.some(x=>x.originId===prev.id&&d.used[x.key]))return alert('This order already has deliveries. Its original details are preserved.');d.sources=d.sources.filter(x=>x.originId!==prev.id);d.log.splice(updating,1)}
 d.log.unshift(rec);if(tax)d.taxRates=breakdown.rates
@@ -172,7 +173,7 @@ function source(target,ref,item,q,r,u='Nos',extra={}){d.sources.unshift({originI
 for(let x of picked){if(x.key)d.used[x.key]=(d.used[x.key]||0)+x.q
 if(one('orders','out'))source(one('orders')?'sales':'incoming',f.po||f.no,x.item,x.q,x.r,x.u,{hsn:x.hsn,process:x.process,date:f.pod||f.date})
 if(one('jobs')){let a={process:x.process,job:f.ref||f.order||f.no,lc:x.r,hsn:d.items.find(m=>m[0]==x.finished)?.[3]};source('returns',(f.order||f.no)+' · Material',x.item,x.weight,0,'Kg',{...a,hsn:d.items.find(m=>m[0]==x.item)?.[4]});source('returns',f.order+' · Scrap','Scrap',+(x.scrap*x.q).toFixed(4),0,'Kg',{...a,hsn:'—'});source('delivery',f.order,x.finished,x.q,x.raw/x.q,'Nos',a)}
-if(one('delivery'))source('invoice',f.no,x.item,x.q,x.lc,'Nos',{job:x.job,process:x.process,hsn:x.hsn})}
+if(one('delivery'))source('invoice',f.no,x.item,x.q,x.lc,'Nos',{jobOrderId:x.originId,jobOrderNumber:x.origin,jobOrderLineKey:x.key,job:x.job,process:x.process,hsn:x.hsn})}
 if(tax||one('opening','incoming'))source(supplier||f.side?.includes('Cr')?'payment':'collection',title,f.bill||f.dc||f.no,total,1)
 persist();start();preview(rec,true)}
 function historyList(){show(table('Number|Name|Date|',d.log.flatMap((r,i)=>r.k==k?[[esc(documentNumber(r.f.no)),esc(r.f.who),r.f.date,btn('View','preview(d.log['+i+'])','link')+(one('orders')?btn('Edit','editOrder('+i+')','link'):'')]]:[]))+(d.log.some(r=>r.k==k)?'':'No entries saved in this demo yet.'))}

@@ -365,6 +365,7 @@
             x.ref,
             x.origin,
             x.job,
+            x.jobOrderNumber,
             x.item,
             x.process,
             x.date,
@@ -418,15 +419,11 @@
       const logs = d.log.filter((r) => r.k === k);
       toolbar(
         table,
-        [...table.querySelectorAll('tr')]
-          .slice(1)
-          .map((el, i) => ({
-            el,
-            x: logs[i],
-            text: [el.textContent, ...Object.values(logs[i].f), ...logs[i].picked.map((x) => x.item)].join(
-              ' ',
-            ),
-          })),
+        [...table.querySelectorAll('tr')].slice(1).map((el, i) => ({
+          el,
+          x: logs[i],
+          text: [el.textContent, ...Object.values(logs[i].f), ...logs[i].picked.map((x) => x.item)].join(' '),
+        })),
         {
           name: 'Search saved records',
           placeholder: 'Number, name, item or date',

@@ -5,7 +5,7 @@ function billRows(){
  let groups=invoice?[...new Set(src.map(x=>x.originId))]:[]
  let html=invoice?groups.map((ref,j)=>{
  let rows=src.filter(x=>x.originId===ref)
- return '<section class=dc><label class=row><span><input style="display:inline;vertical-align:middle" type=checkbox id=dc'+j+' onchange="toggleDC('+j+',this.checked)">　'+esc(rows[0].ref)+'　 ·　'+esc(rows[0].date)+'</span><b>'+money(rows.reduce((a,x)=>a+x.left*x.r,0))+'</b></label>'+table('Reference|Item & process|Pieces|Labour / piece|Taxable value',rows.map(x=>[esc(x.job),esc(x.item)+' · '+esc(x.process),x.left,money(x.r),money(x.left*x.r)]))+'</section>'
+ return '<section class=dc><label class=row><span><input style="display:inline;vertical-align:middle" type=checkbox id=dc'+j+' onchange="toggleDC('+j+',this.checked)">　'+esc(rows[0].ref)+'　 ·　'+esc(rows[0].date)+'</span><b>'+money(rows.reduce((a,x)=>a+x.left*x.r,0))+'</b></label>'+table('Job order / reference|Item & process|Pieces|Labour / piece|Taxable value',rows.map(x=>[esc(jobReference(x)),esc(x.item)+' · '+esc(x.process),x.left,money(x.r),money(x.left*x.r)]))+'</section>'
  }).join(''):table('Order & item|Available|'+(delivery?'Deliver (Nos)':'Quantity now')+(delivery?'|Weight (kg)':'')+'|Left after save|Draft',src.map((x,i)=>[
  '<b>'+esc(x.item)+'</b><br>'+(d.items.find(m=>m[0]===x.item)?'<small>IT-'+d.items.find(m=>m[0]===x.item)[6]+'</small> · ':'')+esc(x.ref)+' · '+esc(x.date)+'<br><small>'+esc(x.process)+(one('returns')?'':' · '+money(x.r)+' / '+esc(x.u))+'</small>',
  x.left+' '+esc(x.u)+'<br><small>of '+x.q+'</small>',

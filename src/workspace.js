@@ -591,9 +591,10 @@ function entry() {
     $('#q').max = sel.left;
     if (one('sales', 'delivery')) $('#rate').readOnly = true;
   }
-  if (one('orders', 'jobs')) $('#q').step = 1;
+  if ($('#q')) $('#q').step = one('jobs') || isPieces(current().u) ? 1 : 'any';
   if ($('#item'))
     $('#item').onchange = () => {
+      $('#q').step = one('jobs') || isPieces(current().u) ? 1 : 'any';
       if ($('#rate')) $('#rate').value = items[$('#item').selectedIndex][5];
       calc();
     };
@@ -632,7 +633,7 @@ function current() {
   };
 }
 function addLine() {
-  if (!N('q') || !$('#q').reportValidity()) return;
+  if (!validLine()) return;
   lines.push(current());
   refresh();
   if ($('#q')) $('#q').value = 0;
@@ -730,6 +731,7 @@ async function save(e) {
   e.preventDefault();
   if (!syncNo()) return $('#date').reportValidity();
   calc();
+  if (!validDocument()) return;
   if (!party.trim()) return alert('Choose a customer or supplier first.');
   if (!picked.length || picked.some((x) => x.q <= 0) || total < 0)
     return alert('Check the quantity or amount before saving.');
@@ -806,7 +808,14 @@ async function save(e) {
       source('delivery', f.order, x.finished, x.q, x.raw / x.q, 'Nos', a);
     }
     if (one('delivery'))
-      source('invoice', f.no, x.item, x.q, x.lc, 'Nos', { job: x.job, process: x.process, hsn: x.hsn });
+      source('invoice', f.no, x.item, x.q, x.lc, 'Nos', {
+        jobOrderId: x.originId,
+        jobOrderNumber: x.origin,
+        jobOrderLineKey: x.key,
+        job: x.job,
+        process: x.process,
+        hsn: x.hsn,
+      });
   }
   if (tax || one('opening', 'incoming'))
     source(

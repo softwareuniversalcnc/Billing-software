@@ -21,9 +21,9 @@ function billRows() {
             money(rows.reduce((a, x) => a + x.left * x.r, 0)) +
             '</b></label>' +
             table(
-              'Reference|Item & process|Pieces|Labour / piece|Taxable value',
+              'Job order / reference|Item & process|Pieces|Labour / piece|Taxable value',
               rows.map((x) => [
-                esc(x.job),
+                esc(jobReference(x)),
                 esc(x.item) + ' · ' + esc(x.process),
                 x.left,
                 money(x.r),
