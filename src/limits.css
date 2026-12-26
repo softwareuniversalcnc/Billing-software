@@ -73,3 +73,39 @@ body small.limitError {
     display: none;
   }
 }
+#withoutJob,
+.materialActions button {
+  background: #e4f6f1;
+  color: #006454;
+  border: 1px solid #a9dfd2;
+  min-height: 44px;
+  margin: 10px 0;
+  font-weight: 650;
+}
+.materialActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.materialRow {
+  margin-top: 12px;
+  padding: 14px;
+  background: #f6f9fb;
+}
+.materialRow .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+}
+.materialRow .link {
+  margin-top: 10px;
+  color: #984021;
+}
+@media (max-width: 700px) {
+  .materialActions button,
+  #withoutJob {
+    width: 100%;
+    justify-content: center;
+  }
+  .materialActions {
+    gap: 0;
+  }
+}

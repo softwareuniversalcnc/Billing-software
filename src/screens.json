@@ -59,7 +59,7 @@
     "key": "returns",
     "title": "Material & scrap return",
     "group": "",
-    "description": "Send unused material or scrap back to the customer.",
+    "description": "Return job scrap here. For unused material, choose Delivery challan → DC without JO.",
     "path": "material-scrap-return"
   },
   {

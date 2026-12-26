@@ -31,7 +31,7 @@ for (const { key, path, title } of screens) {
       ',route=key=>(' +
       JSON.stringify(paths) +
       ')[key]',
-    combine(['records', 'workspace', 'documents', 'printing', 'limits', 'actions'], 'js'),
+    combine(['records', 'workspace', 'documents', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
     key === 'reports' ? "document.body.classList.add('reporting')" : '',
     key === 'settings'
       ? source('settings.js')

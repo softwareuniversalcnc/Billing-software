@@ -3,7 +3,7 @@ const types = [
   ['bills', 'Billwise ledger', 'Sales bills, invoices against DC and supplier DC Out.'],
   ['sales', 'Sales register', 'Review sales bills and labour invoices raised against delivery challans.'],
   ['purchase', 'Purchase register', 'Review purchase bills received from suppliers.'],
-  ['jobs', 'Job order material status', 'Track finished pieces, received material and scrap separately.'],
+  ['jobs', 'Job order material status', 'Review material received, finished pieces and scrap by job order.'],
   ['supplier', 'Supplier DC status', 'Compare outward challans with quantities received from suppliers.'],
   ['orders', 'Sales order status', 'See deliveries and balances for each sales order.'],
 ];
@@ -256,7 +256,19 @@ function render() {
     if (val('role') === 'Suppliers') stat('We owe suppliers', money(cr));
   } else if (mode === 1) {
     const role = val('role');
-    head('Account', 'Document', 'Date', 'Type', 'Bill value', 'Settled amount', 'Pending amount');
+    head(
+      'Account',
+      'Document',
+      'Date',
+      'Type',
+      ...(role === 'Customers'
+        ? ['Bill value']
+        : role === 'Suppliers'
+          ? ['Material value', 'Labour charged']
+          : ['Material value', 'Invoice / labour charge']),
+      'Settled amount',
+      'Pending amount',
+    );
     const settled = (id, type) =>
       sum((sourceMap.get(id) || []).flatMap(moves), (m) => (m.r.k === type ? m.x.q : 0));
     // Payments reference receipts. Split a shared receipt by line value, rounding cumulative shares to paise.
@@ -280,20 +292,27 @@ function render() {
         r.k === 'out'
           ? sum(sourceMap.get(r.id) || [], (x) => paidByLine.get(x.key)) / 100
           : settled(r.id, 'collection');
-      const left = +(r.total - paid).toFixed(2);
-      if (!status(left)) continue;
+      const supplierOut = r.k === 'out';
+      const receipts = supplierOut
+        ? (sourceMap.get(r.id) || []).flatMap(moves).filter((m) => m.r.k === 'incoming')
+        : [];
+      const charge = supplierOut ? +sum(receipts, (m) => m.x.q * m.x.r).toFixed(2) : r.total;
+      const left = +(charge - paid).toFixed(2);
+      const awaiting = supplierOut && !receipts.length;
+      if (awaiting ? val('state') !== 'All' : !status(left)) continue;
       owed += left;
       add([
         str(r),
         r.f.no,
         dateLabel(r.f.date),
-        r.k === 'out' ? 'Supplier DC Out' : r.k === 'sales' ? 'Sales bill' : 'Invoice against DC',
-        r.total,
-        paid,
-        left,
+        supplierOut ? 'Supplier DC Out' : r.k === 'sales' ? 'Sales bill' : 'Invoice against DC',
+        ...(role === 'Customers' ? [] : [supplierOut ? r.total : '—']),
+        awaiting ? 'Awaiting DC In' : charge,
+        awaiting ? '—' : paid,
+        awaiting ? '—' : left,
       ]);
     }
-    if (role === 'Suppliers') stat('Pending on supplier DC Out', money(owed));
+    if (role === 'Suppliers') stat('Labour due to suppliers', money(owed));
     if (role === 'Customers') stat('Customers owe us', money(owed));
   } else if (mode === 2 || mode === 3) {
     let invoices = records.filter(
@@ -365,6 +384,7 @@ function render() {
       docs = new Set();
     for (let r of records.filter((r) => r.k === type && (!chosen.length || chosen.includes(r.id)))) {
       for (let x of sourceMap.get(r.id) || []) {
+        if (x.k === 'returns' && !x.ref.endsWith('Scrap')) continue;
         const actions = moves(x),
           used = sum(actions, (m) => m.x.q),
           left = +(x.q - used).toFixed(4);
@@ -389,6 +409,9 @@ function render() {
                 : 'Material'
               : '';
         const ref = [
+          x.k === 'delivery'
+            ? 'Received ' + r.picked.map((item) => item.item + ' ' + item.weight + ' kg').join(', ')
+            : '',
           docRef(r),
           r.f.order && r.f.order !== r.f.no ? r.f.order : '',
           r.f.ref,
@@ -493,7 +516,7 @@ function paint() {
     (mode === 0
       ? '<p>Balances include all entries through the end date.</p>'
       : mode === 1
-        ? '<p>Settled amounts include collections and linked supplier payments through the end date.</p>'
+        ? '<p>Customer balances use invoice amounts. Supplier balances use labour charged on DC In. Material value is shown for reference only.</p>'
         : mode >= 4
           ? '<p>Dates select original documents. Balances include movements through the end date.</p>'
           : '') +
@@ -503,7 +526,7 @@ function paint() {
     '</section>';
 }
 function printTable(chunk) {
-  if (model.headers.length <= 7) return reportTable(chunk);
+  if (model.headers.length <= 8) return reportTable(chunk);
   return (
     '<table class="register taxPrint"><thead><tr>' +
     model.headers
@@ -533,7 +556,7 @@ function printTable(chunk) {
 }
 function printReport() {
   const { rows, caption, name, stats } = model;
-  const wide = model.headers.length > 7;
+  const wide = model.headers.length > 8;
   const chunks = [];
   let page = [],
     space = 0;

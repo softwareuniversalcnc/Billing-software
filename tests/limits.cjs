@@ -89,6 +89,7 @@ async function run(browser, width) {
   await reject('q', 381, /380 Nos remaining/);
   await fill('q', 380);
   await fill('dc', 'T-25');
+  await fill('rate', 10);
   assert.equal((await save()).picked[0].q, 380);
   for (const page of ['collection', 'payment']) {
     await go(page);

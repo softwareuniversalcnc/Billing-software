@@ -12,7 +12,8 @@ function billRows(){
  '<input aria-label="Quantity now '+i+'" id=b'+i+' type=number min=0 max="'+x.left+'" step="'+(x.u=='Nos'?1:'any')+'" placeholder="0">',
  ...delivery?['<input aria-label="Weight '+i+'" id=w'+i+' type=number min=0 step=any placeholder="kg">']:[],
  '<b id=l'+i+'></b>',btn('Add','toggleRow('+i+')','link').replace('<button','<button id=t'+i)]))
- $('#body').innerHTML=card(2,invoice?'Choose pending delivery challans':one('sales')?'Open purchase orders':delivery?'Finished pieces to deliver':'Material and scrap to return','<p style="margin-top:10px">'+(invoice?'Select a DC to include all its items. Only labour is charged.':'Enter a quantity to add it to this draft. Change it here any time before saving.')+'</p>'+(src.length?html:'<div class=hint>No pending '+(invoice?'delivery challans':one('sales')?'purchase orders':'job items')+' for this customer.</div>'+btn(invoice?'Open delivery challans':one('sales')?'Enter a sales order':'Enter a job order',invoice?"go('delivery')":one('sales')?"go('orders')":"go('jobs')",'link'))+(one('sales')?btn('＋ Add item without PO','manualLine()','link')+'<div id=extras></div>':'')+'<div id=draft class=balance></div>')
+ $('#body').innerHTML=card(2,invoice?'Choose pending delivery challans':one('sales')?'Open purchase orders':delivery?'Finished pieces to deliver':'Scrap to return','<p style="margin-top:10px">'+(invoice?'Select a DC to include all its items. Only labour is charged.':'Enter a quantity to add it to this draft. Change it here any time before saving.')+'</p>'+(src.length?html:'<div class=hint>No pending '+(invoice?'delivery challans':one('sales')?'purchase orders':'job items')+' for this customer.</div>'+btn(invoice?'Open delivery challans':one('sales')?'Enter a sales order':'Enter a job order',invoice?"go('delivery')":one('sales')?"go('orders')":"go('jobs')",'link'))+(one('sales')?btn('＋ Add item without PO','manualLine()','link')+'<div id=extras></div>':'')+'<div id=draft class=balance></div>')
+ if(delivery)offerMaterialReturn()
 }
 function toggleRow(i){let el=$('#b'+i);if(+el.value){el.value='';if($('#w'+i))$('#w'+i).value=''}else el.focus();calc()}
 function toggleDC(j,on){$('#dc'+j).closest('section').style.background=on?'#edf9f4':'white';calc()}
@@ -25,6 +26,7 @@ function manualLine(){
  $('#extras').append(box);box.querySelector('select').onchange=e=>{box.querySelectorAll('input[type=number]')[1].value=a[e.target.selectedIndex][5];calc()};calc()
 }
 function draft(){
+ if(one('delivery')&&$('#materials'))return materialDraft()
  let refs=[...new Set(src.map(x=>x.originId))]
  let list=src.flatMap((x,i)=>{
  let q=one('invoice')?($('#dc'+refs.indexOf(x.originId)).checked?x.left:0):N('b'+i)

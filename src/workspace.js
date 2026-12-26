@@ -446,6 +446,7 @@ function refresh() {
       '</dl>'
     : '';
   src = d.sources
+    .filter((x) => !one('returns') || x.ref.endsWith('Scrap'))
     .filter((x) => x.k == k && x.party == party)
     .map((x) => ({ ...x, left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
     .filter((x) => x.left > 0.00001 && !lines.some((y) => y.key == x.key));
@@ -577,8 +578,16 @@ function entry() {
               ? ''
               : num(
                   'rate',
-                  one('delivery') ? 'Material / piece (₹)' : one('jobs') ? 'Labour / piece (₹)' : 'Rate (₹)',
-                  sel?.r ?? items[0]?.[5] ?? 0,
+                  one('incoming')
+                    ? 'Labour per unit (₹)'
+                    : one('out')
+                      ? 'Material value per unit (₹)'
+                      : one('delivery')
+                        ? 'Material / piece (₹)'
+                        : one('jobs')
+                          ? 'Labour / piece (₹)'
+                          : 'Rate (₹)',
+                  one('incoming') ? '' : (sel?.r ?? items[0]?.[5] ?? 0),
                 )),
         ) +
         '<div id=details></div>' +
@@ -708,15 +717,17 @@ function calc() {
   $('#amount').innerHTML =
     row(
       '<b>' +
-        (one('delivery')
-          ? 'Material value'
-          : one('returns', 'store')
-            ? 'Items listed'
-            : cash
-              ? 'Amount now'
-              : tax
-                ? 'Total including GST'
-                : 'Total value') +
+        (one('incoming')
+          ? 'Labour charges'
+          : one('delivery', 'out')
+            ? 'Material value'
+            : one('returns', 'store')
+              ? 'Items listed'
+              : cash
+                ? 'Amount now'
+                : tax
+                  ? 'Total including GST'
+                  : 'Total value') +
         '</b><span class=total>' +
         (one('returns', 'store') ? picked.length : money(total)) +
         '</span>',
@@ -763,6 +774,7 @@ async function save(e) {
     d.sources = d.sources.filter((x) => x.originId !== prev.id);
     d.log.splice(updating, 1);
   }
+  if (one('delivery') && $('#materials')) rec.movement = 'UNUSED_MATERIAL';
   d.log.unshift(rec);
   if (tax) d.taxRates = breakdown.rates;
   function source(target, ref, item, q, r, u = 'Nos', extra = {}) {
@@ -797,17 +809,13 @@ async function save(e) {
         lc: x.r,
         hsn: d.items.find((m) => m[0] == x.finished)?.[3],
       };
-      source('returns', (f.order || f.no) + ' · Material', x.item, x.weight, 0, 'Kg', {
-        ...a,
-        hsn: d.items.find((m) => m[0] == x.item)?.[4],
-      });
       source('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(4), 0, 'Kg', {
         ...a,
         hsn: '—',
       });
       source('delivery', f.order, x.finished, x.q, x.raw / x.q, 'Nos', a);
     }
-    if (one('delivery'))
+    if (one('delivery') && x.key)
       source('invoice', f.no, x.item, x.q, x.lc, 'Nos', {
         jobOrderId: x.originId,
         jobOrderNumber: x.origin,

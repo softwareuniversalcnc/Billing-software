@@ -3,7 +3,7 @@ const types=[
  ['bills','Billwise ledger','Sales bills, invoices against DC and supplier DC Out.'],
  ['sales','Sales register','Review sales bills and labour invoices raised against delivery challans.'],
  ['purchase','Purchase register','Review purchase bills received from suppliers.'],
- ['jobs','Job order material status','Track finished pieces, received material and scrap separately.'],
+ ['jobs','Job order material status','Review material received, finished pieces and scrap by job order.'],
  ['supplier','Supplier DC status','Compare outward challans with quantities received from suppliers.'],
  ['orders','Sales order status','See deliveries and balances for each sales order.']]
 const side=$('aside'),nowData=d
@@ -113,7 +113,7 @@ function render(){
  if(val('role')==='Suppliers')stat('We owe suppliers',money(cr))
  }else if(mode===1){
  const role=val('role')
- head('Account','Document','Date','Type','Bill value','Settled amount','Pending amount')
+ head('Account','Document','Date','Type',...(role==='Customers'?['Bill value']:role==='Suppliers'?['Material value','Labour charged']:['Material value','Invoice / labour charge']),'Settled amount','Pending amount')
  const settled=(id,type)=>sum((sourceMap.get(id)||[]).flatMap(moves),m=>m.r.k===type?m.x.q:0)
  // Payments reference receipts. Split a shared receipt by line value, rounding cumulative shares to paise.
  const paidByLine=new Map()
@@ -132,12 +132,16 @@ function render(){
  let owed=0
  for(const r of records.filter(r=>['sales','invoice','out'].includes(r.k)&&search(r))){
  const paid=r.k==='out'?sum(sourceMap.get(r.id)||[],x=>paidByLine.get(x.key))/100:settled(r.id,'collection')
- const left=+(r.total-paid).toFixed(2)
- if(!status(left))continue
+ const supplierOut=r.k==='out'
+ const receipts=supplierOut?(sourceMap.get(r.id)||[]).flatMap(moves).filter(m=>m.r.k==='incoming'):[]
+ const charge=supplierOut ? +sum(receipts,m=>m.x.q*m.x.r).toFixed(2) : r.total
+ const left=+(charge-paid).toFixed(2)
+ const awaiting=supplierOut&&!receipts.length
+ if(awaiting ? val('state')!=='All' : !status(left))continue
  owed+=left
- add([str(r),r.f.no,dateLabel(r.f.date),r.k==='out'?'Supplier DC Out':r.k==='sales'?'Sales bill':'Invoice against DC',r.total,paid,left])
+ add([str(r),r.f.no,dateLabel(r.f.date),supplierOut?'Supplier DC Out':r.k==='sales'?'Sales bill':'Invoice against DC',...(role==='Customers'?[]:[supplierOut?r.total:'—']),awaiting?'Awaiting DC In':charge,awaiting?'—':paid,awaiting?'—':left])
  }
- if(role==='Suppliers')stat('Pending on supplier DC Out',money(owed))
+ if(role==='Suppliers')stat('Labour due to suppliers',money(owed))
  if(role==='Customers')stat('Customers owe us',money(owed))
  }else if(mode===2||mode===3){
  let invoices=records.filter(r=>(mode===3?r.k==='purchase':['sales','invoice'].includes(r.k)&&(!['Sales','LC'].includes(val('kind'))||kind(r)===val('kind')))&&search(r))
@@ -164,11 +168,12 @@ function render(){
  let count=0,pending=0,docs=new Set()
  for(let r of records.filter(r=>r.k===type&&(!chosen.length||chosen.includes(r.id)))){
  for(let x of sourceMap.get(r.id)||[]){
+ if(x.k==='returns'&&!x.ref.endsWith('Scrap'))continue
  const actions=moves(x),used=sum(actions,m=>m.x.q),left=+(x.q-used).toFixed(4)
  if(!status(left)||!matches([r.f.who,docRef(r),r.f.ref,x.item,x.ref,x.process,...actions.map(m=>docRef(m.r))].join(' ')))continue
  count++;docs.add(r.id);if(left>0)pending++
  const category=x.k==='delivery'?'Finished':x.k==='returns'?(x.ref.endsWith('Scrap')?'Scrap':'Material'):''
- const ref=[docRef(r),r.f.order&&r.f.order!==r.f.no?r.f.order:'',r.f.ref,dateLabel(r.f.date)].filter(Boolean).join(' · ')
+ const ref=[x.k==='delivery'?'Received '+r.picked.map(item=>item.item+' '+item.weight+' kg').join(', '):'',docRef(r),r.f.order&&r.f.order!==r.f.no?r.f.order:'',r.f.ref,dateLabel(r.f.date)].filter(Boolean).join(' · ')
  add([r.f.who,ref,[category===x.item?'':category,x.item,x.process].filter(Boolean).join(' · '),qLabel(x.q,x.u),qLabel(used,x.u),qLabel(left,x.u),left>0?'Pending':'Completed'])
  if(detailed)for(let m of actions)add(['↳ '+kind(m.r),docRef(m.r),dateLabel(m.r.f.date),'',qLabel(m.x.q,x.u),'',m.x.kg?m.x.kg+' kg':''],'detail')
  }
@@ -187,11 +192,11 @@ function paint(){
  const {stats,rows}=model
  all('.reportTools .row button').forEach(b=>b.disabled=!rows.length)
  $('#metrics').innerHTML=!stats.length?'':'<div class=figures>'+stats.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
- $('#result').innerHTML= '<p>'+esc(model.caption)+'</p>'+(mode===0?'<p>Balances include all entries through the end date.</p>':mode===1?'<p>Settled amounts include collections and linked supplier payments through the end date.</p>':mode>=4?'<p>Dates select original documents. Balances include movements through the end date.</p>':'')+
+ $('#result').innerHTML= '<p>'+esc(model.caption)+'</p>'+(mode===0?'<p>Balances include all entries through the end date.</p>':mode===1?'<p>Customer balances use invoice amounts. Supplier balances use labour charged on DC In. Material value is shown for reference only.</p>':mode>=4?'<p>Dates select original documents. Balances include movements through the end date.</p>':'')+
  (rows.length?'<div class=registerWrap>'+reportTable(rows,true)+'</div>':'<div class=empty><b>No matching records</b><p>Clear the filters, enter a transaction or view the sample data.</p></div>')+'</section>'
 }
 function printTable(chunk){
- if(model.headers.length<=7)return reportTable(chunk)
+ if(model.headers.length <= 8)return reportTable(chunk)
  return '<table class="register taxPrint"><thead><tr>'+model.headers.slice(5).map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+chunk.map(({cells,style})=>{
  const heading=style==='grand'?'Total':cells.slice(0,5).map(esc).join(' · ')
  return '<tr class="identity"><td colspan=7>'+heading+'</td></tr><tr class="'+style+'">'+cells.slice(5).map(v=>'<td class=numeric>'+(typeof v==='number'?money(v):esc(v))+'</td>').join('')+'</tr>'
@@ -199,7 +204,7 @@ function printTable(chunk){
 }
 function printReport(){
  const {rows,caption,name,stats}=model
- const wide=model.headers.length>7
+ const wide=model.headers.length > 8
  const chunks=[]
  let page=[],space=0
  for(let r of rows){

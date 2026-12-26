@@ -141,7 +141,7 @@ const { chromium } = require('playwright'),
       await save('JO-0003', 4000);
       await go('returns');
       await fill('b0', 2);
-      await fill('b1', 3);
+
       await save('DC-0005', 0);
       await go('delivery');
       await fill('b0', 30);
@@ -168,6 +168,7 @@ const { chromium } = require('playwright'),
       await fill('dc', 'VT-77');
       await click('.pendingChoices button');
       await fill('q', 20);
+      await fill('rate', 10);
       await save('SDCIN-0002', 200);
       await go('purchase');
       await pick('who', s);
@@ -194,7 +195,7 @@ const { chromium } = require('playwright'),
       // Compare each report with independently calculated balances and verify both exports.
       for (const [key, expected] of Object.entries({
         ledger: ['5256 Dr', '1500 Cr'],
-        bills: ['INV-0004', '4248', '508', '420'],
+        bills: ['INV-0004', '4248', '508', '120'],
         sales: ['4248', '708'],
         purchase: ['VT-88', '1180'],
         jobs: ['170 Nos', 'DC-0005', 'DC-0006'],
@@ -308,6 +309,7 @@ const { chromium } = require('playwright'),
       ]) {
         await click('.pendingChoices button:has-text("' + ref + '")');
         await fill('q', qty);
+        await fill('rate', 10);
         await click('#entry button.link');
       }
       await save('SDCIN-0003', 200);
@@ -320,10 +322,29 @@ const { chromium } = require('playwright'),
       await p.evaluate(() => (location.hash = 'bills'));
       await p.waitForSelector('#state');
       await fill('query', 'Vertex Tools');
-      assert.deepEqual(await p.evaluate(() => model.rows.map((x) => x.cells.slice(-3))), [
-        [500, 155, 345],
-        [100, 25, 75],
+      assert.deepEqual(await p.evaluate(() => model.rows.map((x) => x.cells.slice(-4))), [
+        [500, 350, 155, 195],
+        [100, 50, 25, 25],
       ]);
+      await go('delivery');
+      await pick('who', c);
+      const before = await p.evaluate(() => JSON.stringify(d.used));
+      await click('#withoutJob');
+      await pick('m1', 'Steel blank');
+      await fill('kg1', 12.5);
+      await fill('price1', 40);
+      const unused = await save('DC-0007', 500);
+      assert.equal(unused.f.who, c);
+      assert.equal(unused.movement, 'UNUSED_MATERIAL');
+      assert((await p.innerText('.sheet')).includes('Unused material returned'));
+      await go('invoice');
+      assert.equal(await p.evaluate(() => JSON.stringify(d.used)), before);
+      assert(!(await p.evaluate((id) => d.sources.some((x) => x.originId === id), unused.id)));
+      await go('reports');
+      await p.evaluate(() => (location.hash = 'bills'));
+      await p.waitForSelector('#state');
+      await fill('query', 'Precision Tools');
+      assert.deepEqual(await p.evaluate(() => model.rows[0].cells.slice(-4)), [100000, 200, 100, 100]);
       if (!production) {
         await Promise.all([p.waitForEvent('load'), p.getByText('Reset samples').click()]);
         await p.waitForSelector('#state');

@@ -37,7 +37,9 @@ function paper(r, saved) {
         : lab
           ? 'Labour charges only • Not for sale'
           : dc
-            ? 'Processed goods returned • Material value only'
+            ? r.movement === 'UNUSED_MATERIAL'
+              ? 'Unused material returned • No job order'
+              : 'Processed goods returned • Material value only'
             : 'Customer material returned • Not for sale',
     fmt = (v) => money(v).slice(1),
     date = (s) => (s ? s.split('-').reverse().join('/') : '—'),
@@ -85,7 +87,7 @@ function paper(r, saved) {
           x.q +
           ' ' +
           esc(x.u) +
-          (dc ? '<br>' + x.kg + ' kg' : '') +
+          (dc && x.movement !== 'UNUSED_MATERIAL' ? '<br>' + x.kg + ' kg' : '') +
           '</td><td>' +
           (out || bill || dc ? fmt(x.r) : '—') +
           '</td><td>' +
@@ -150,7 +152,9 @@ function paper(r, saved) {
               .join('<br>')
           : out
             ? '<b>Dispatch details</b><br>Return after processing'
-            : '<b>Return details</b><br>' + label + '<br>For machining work') +
+            : '<b>Return details</b><br>' +
+              label +
+              (r.movement === 'UNUSED_MATERIAL' ? '' : '<br>For machining work')) +
         '</div></div>' +
         '<table><colgroup>' +
         [5, 14, 22, 10, 13, 10, 12, 14].map((w) => '<col class="col' + w + '">').join('') +

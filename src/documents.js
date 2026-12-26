@@ -84,7 +84,7 @@ function billRows() {
         ? 'Open purchase orders'
         : delivery
           ? 'Finished pieces to deliver'
-          : 'Material and scrap to return',
+          : 'Scrap to return',
     '<p class="instruction">' +
       (invoice
         ? 'Select a DC to include all its items. Only labour is charged.'
@@ -103,6 +103,7 @@ function billRows() {
       (one('sales') ? btn('＋ Add item without PO', 'manualLine()', 'link') + '<div id=extras></div>' : '') +
       '<div id=draft class=balance></div>',
   );
+  if (delivery) offerMaterialReturn();
 }
 function toggleRow(i) {
   let el = $('#b' + i);
@@ -142,6 +143,7 @@ function manualLine() {
   calc();
 }
 function draft() {
+  if (one('delivery') && $('#materials')) return materialDraft();
   let refs = [...new Set(src.map((x) => x.originId))];
   let list = src.flatMap((x, i) => {
     let q = one('invoice') ? ($('#dc' + refs.indexOf(x.originId)).checked ? x.left : 0) : N('b' + i);

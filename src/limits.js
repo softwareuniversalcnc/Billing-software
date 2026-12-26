@@ -158,6 +158,7 @@ function validDocument() {
     if (!cash && isPieces(row.u) && !Number.isSafeInteger(row.q))
       return warnEntry('Enter a whole number of pieces.');
     if (!row.key) {
+      if (one('delivery') && $('#materials') && row.movement === 'UNUSED_MATERIAL' && row.kg > 0) continue;
       if (one('delivery', 'returns', 'invoice', 'incoming', 'payment', 'collection'))
         return warnEntry('Select a pending document first.');
       continue;
