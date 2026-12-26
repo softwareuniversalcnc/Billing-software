@@ -239,6 +239,9 @@ async function preparePDF(no) {
   temp.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;pointer-events:none;background:white';
   document.body.append(temp);
   try {
+    if (!window.jspdf || !window.html2canvas) {
+      await Promise.all([loadScript('vendor/html2canvas.min'), loadScript('vendor/jspdf.umd.min')]);
+    }
     const doc = new window.jspdf.jsPDF({ format: 'a4', unit: 'mm', compress: true });
     doc.setProperties({ title: 'Universal Automation · ' + no });
     for (let i = 0; i < pages.length; i++) {

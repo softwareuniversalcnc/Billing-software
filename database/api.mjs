@@ -4,6 +4,7 @@ import { migrate } from './migrations/001.mjs';
 import { readWorkspace, saveWorkspace, Invalid, Conflict } from './billing.mjs';
 const digest = (value) => createHash('sha256').update(value).digest();
 const hash = (value) => digest(value).toString('hex');
+const sessionSeconds = 7 * 24 * 60 * 60;
 const cookieName = '__Host-ua_session';
 const reply = (status, data = {}, cookie) =>
   Response.json(data, {
@@ -18,7 +19,7 @@ const reply = (status, data = {}, cookie) =>
               '=' +
               cookie +
               '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' +
-              (cookie === 'expired' ? 0 : 43200),
+              (cookie === 'expired' ? 0 : sessionSeconds),
           }
         : {}),
     },
@@ -78,14 +79,18 @@ export function createApi({ connect, password }) {
           [
             { sql: 'DELETE FROM sessions WHERE expires<=?', args: [now] },
             { sql: 'DELETE FROM login_limits WHERE expires<=? OR bucket=?', args: [now, bucket] },
-            { sql: 'INSERT INTO sessions VALUES(?,?)', args: [key(fresh), now + 43200] },
+            { sql: 'INSERT INTO sessions VALUES(?,?)', args: [key(fresh), now + sessionSeconds] },
           ],
           'write',
         );
         return reply(200, { authenticated: true }, fresh);
       }
+      if (!token) return reply(401);
+      if (!session && method === 'GET') {
+        const workspace = await readWorkspace(db, key(token), now);
+        return workspace ? reply(200, workspace) : reply(401);
+      }
       if (
-        !token ||
         !(
           await db.execute({
             sql: 'SELECT 1 FROM sessions WHERE token_hash=? AND expires>?',
@@ -95,7 +100,6 @@ export function createApi({ connect, password }) {
       )
         return reply(401);
       if (session) return reply(200, { authenticated: true });
-      if (method === 'GET') return reply(200, await readWorkspace(db));
       return reply(200, await saveWorkspace(db, await request.json()));
     } catch (e) {
       if (e instanceof Invalid) return reply(422, { error: e.message });

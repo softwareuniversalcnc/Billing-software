@@ -32,7 +32,6 @@ const icon = (n) =>
   ][n] || '') +
   '"/></svg>';
 function go(key) {
-  if (flow && picked.length && !confirm('Leave this unsaved draft?')) return;
   location.href = route(key);
 }
 function link(j, t = P[j][1]) {
@@ -123,6 +122,7 @@ const topbar =
   '</p>';
 let edit = -1;
 function masters(i = -1) {
+  window.clearEntryDraft?.();
   edit = i;
   let r = d[k][i] || [],
     labels = one('items')
@@ -306,6 +306,7 @@ let lines = [],
   updating = -1;
 function start() {
   if (needsSetup()) return;
+  window.clearEntryDraft?.();
   const today = new Date().toLocaleDateString('sv-SE');
   let id = nextNo(today);
   lines = [];
@@ -520,6 +521,7 @@ function refresh() {
     }
     entry();
   }
+  if (flow || cash || one('incoming')) addPendingRefresh();
   if (!tax || !$('#taxPanel') || $('#taxPanel').dataset.party !== party) {
     $('#summary').innerHTML = tax ? taxPanel() : '<section><div id=amount></div></section>';
     if (tax) $('#taxPanel').dataset.party = party;
@@ -751,7 +753,7 @@ async function save(e) {
       all('form input[id]:not([role=combobox]),form select[id]').map((el) => [el.id, el.value]),
     ),
     rec = {
-      id: d.log[updating]?.id || uid(),
+      id: d.log[updating]?.id || window.entryDraftId(),
       fy: fiscalYear(f.date),
       k,
       title,

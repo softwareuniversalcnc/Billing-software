@@ -49,10 +49,15 @@ const screens = require('../src/screens.json');
       await p.fill('[name=password]', 'test-fixture');
       await p.click('form button');
       await p.waitForSelector('.setup a');
+      const requests = [];
+      p.on('request', req => requests.push(new URL(req.url()).pathname));
       for (const screen of screens) {
         await go(screen.key);
         assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), screen.key);
       }
+      assert.equal(requests.filter(path => path === '/api/session').length, 0);
+      assert.equal(requests.filter(path => path === '/api/workspace').length, screens.length);
+      assert(!requests.some(path => /html2canvas|jspdf/.test(path)));
       assert.deepEqual(errors, []);
       console.log(width, 'sign-in and empty workspace passed');
       await p.close();

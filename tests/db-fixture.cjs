@@ -22,6 +22,9 @@ module.exports = async (data, page) => {
       }),
     );
   assert.equal((await call('workspace')).status, 401);
+  cookie = '__Host-ua_session=' + '0'.repeat(64);
+  assert.equal((await call('workspace')).status, 401);
+  cookie = '';
   assert.equal(
     (await call('session', 'POST', JSON.stringify({ username: 'admin', password: 'wrong' }))).status,
     401,

@@ -85,6 +85,7 @@ async function persist() {
       d.sources = [...result.sources, ...d.sources.filter((x) => x.originId !== result.document.id)];
       d.log[0] = result.document;
     }
+    window.clearEntryDraft?.();
     revision = result.revision;
     snapshot = structuredClone(d);
     return true;
@@ -102,8 +103,25 @@ async function signOut() {
   try {
     const response = await fetch('/api/session', { method: 'DELETE' });
     if (!response.ok && response.status !== 401) throw Error();
+    try { draftStore.clearAll(); } catch { /* Browser storage disabled. */ }
     location.replace('/');
   } catch {
     alert('Sign out failed. Check your connection and try again.');
   }
+}
+
+async function fetchLatestWorkspace() {
+  const response = await fetch('/api/workspace', {
+    cache: 'no-store', signal: AbortSignal.timeout(15000),
+  });
+  if (response.status === 401) {
+    location.reload();
+    return null;
+  }
+  if (!response.ok) throw Error();
+  const latest = await response.json();
+  if (!Number.isSafeInteger(latest.revision) || latest.revision < revision ||
+      !latest.data?.used || !['sources','log','items','customers','suppliers','process']
+        .every(key => Array.isArray(latest.data[key]))) throw Error();
+  return latest;
 }

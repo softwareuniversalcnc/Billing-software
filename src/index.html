@@ -12,7 +12,7 @@
       <header><span aria-hidden="true">UA</span>Universal Automation</header>
       <section>
         <p class="status">Billing &amp; accounts</p>
-        <h1>Admin sign in</h1>
+        <h1 hidden>Admin sign in</h1>
         <form hidden method="post" action="/api/session">
           <label>Username<input name="username" autocomplete="username" required /></label>
           <label
@@ -20,7 +20,7 @@
           /></label>
           <button>Sign in</button>
         </form>
-        <p role="status">Checking access…</p>
+        <p role="status">Loading billing…</p>
         <button id="retry" hidden>Try again</button>
         <noscript>Enable JavaScript to open billing.</noscript>
       </section>

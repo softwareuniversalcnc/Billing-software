@@ -46,6 +46,11 @@ test('admin setup rejects seven characters and accepts eight', async () => {
         body: JSON.stringify({ username: 'admin', password }),
       }));
       assert.equal(response.status, expected);
+      if (expected === 200) {
+        assert.match(response.headers.get('set-cookie'), /Max-Age=604800/);
+        const remaining = await db.execute("SELECT expires - unixepoch() AS seconds FROM sessions");
+        assert.ok(Math.abs(remaining.rows[0].seconds - 604800) < 5);
+      }
     }
   } finally {
     db.close();

@@ -14,9 +14,6 @@ document.addEventListener('change', (e) => {
   if (el.hasAttribute('data-dc')) toggleDC(Number(el.dataset.dc), el.checked);
 });
 document.addEventListener('click', (e) => {
-  const link = e.target.closest('a');
-  if (link && !link.hash && flow && picked.length && !confirm('Leave this unsaved draft?'))
-    e.preventDefault();
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled || e.defaultPrevented) return;
   const action = el.dataset.action;

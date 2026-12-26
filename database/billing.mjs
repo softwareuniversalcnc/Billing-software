@@ -34,17 +34,23 @@ function mastersOf(rows) {
   for (const row of rows) data[row.kind].push(JSON.parse(row.details));
   return data;
 }
-export async function readWorkspace(db) {
+export async function readWorkspace(db, tokenHash, now) {
+  // Authorize every SELECT in the same read snapshot and network round trip.
+  const read = (query, order = '') => sql(
+    query + ' WHERE EXISTS (SELECT 1 FROM sessions WHERE token_hash=? AND expires>?) ' + order,
+    tokenHash, now,
+  );
   const [state, masters, docs, lines, sources] = await db.batch(
     [
-      'SELECT * FROM workspace',
-      'SELECT * FROM masters ORDER BY position',
-      'SELECT header FROM documents ORDER BY rowid DESC',
-      'SELECT document_id,detail FROM document_lines ORDER BY document_id,position',
-      'SELECT key,detail,capacity_micro-remaining_micro AS used FROM balances ORDER BY document_id,line_position',
+      read('SELECT * FROM workspace'),
+      read('SELECT * FROM masters', 'ORDER BY position'),
+      read('SELECT header FROM documents', 'ORDER BY rowid DESC'),
+      read('SELECT document_id,detail FROM document_lines', 'ORDER BY document_id,position'),
+      read('SELECT key,detail,capacity_micro-remaining_micro AS used FROM balances', 'ORDER BY document_id,line_position'),
     ],
     'read',
   );
+  if (!state.rows.length) return null;
   const { revision, preferences } = state.rows[0];
   const log = docs.rows.map((row) => ({ ...JSON.parse(row.header), picked: [] }));
   const index = new Map(log.map((r) => [r.id, r]));

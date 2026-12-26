@@ -18,7 +18,9 @@ main.innerHTML =
     '',
     sections.map((a) => a[1]),
   ) +
-  '</div><form id=profile>' +
+  '</div><p class="dbStatus">✓ Turso connected · Records loaded at ' +
+  new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) +
+  '</p><form id=profile>' +
   sections
     .map(
       ([key, name], i) =>

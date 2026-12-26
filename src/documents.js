@@ -104,6 +104,7 @@ function billRows() {
       '<div id=draft class=balance></div>',
   );
   if (delivery) offerMaterialReturn();
+
 }
 function toggleRow(i) {
   let el = $('#b' + i);
@@ -117,12 +118,13 @@ function toggleDC(j, on) {
   $('#dc' + j).closest('section').style.background = on ? '#edf9f4' : 'white';
   calc();
 }
+let manualSequence = 0;
 function manualLine() {
   let a = d.items.filter((x) => x[1] == 'Sales item');
   if (!a.length) return alert('Add a sales item in Masters first.');
   let box = document.createElement('section');
   box.className = 'extra';
-  let n = Date.now();
+  let n = ++manualSequence;
   box.innerHTML =
     grid(
       field(
@@ -187,4 +189,91 @@ function draft() {
       )
       .join('');
   return list;
+}
+
+function addPendingRefresh() {
+  const label = {
+    sales: 'Refresh POs',
+    delivery: 'Refresh job orders',
+    returns: 'Refresh job orders',
+    invoice: 'Refresh DCs',
+    incoming: 'Refresh supplier DCs out',
+    collection: 'Refresh outstanding bills',
+    payment: 'Refresh outstanding bills',
+  }[k];
+  $('#body h2').insertAdjacentHTML('afterend',
+    '<div class="pendingRefresh"><button type="button" id="refreshPending">↻ ' + label +
+    '</button><small id="pendingStatus" role="status"></small></div>');
+  $('#refreshPending').onclick = refreshPendingList;
+}
+
+// Refresh the authenticated snapshot without leaving this entry or posting it.
+async function refreshPendingList() {
+  if (saving) return;
+  const form = $('main form');
+  const button = $('#refreshPending');
+  const label = button.textContent;
+  const draft = window.pendingDraft.capture();
+  const previous = new Map(src.map(x => [x.key, x]));
+  const oldNumber = val('no');
+  const hasDraft = !!$('.draftStatus');
+  form.inert = true;
+  button.textContent = 'Refreshing…';
+  try {
+    const latest = await fetchLatestWorkspace();
+    if (!latest) return;
+    const next = latest.data;
+    if (!next[supplier ? 'suppliers' : 'customers'].some(row => row[0] === party)) throw Error();
+
+    const available = new Map();
+    for (const x of next.sources) {
+      if (x.party !== party || x.k !== k) continue;
+      const left = +(x.q - (next.used[x.key] || 0)).toFixed(6);
+      if (left > 0.00001) available.set(x.key, { ...x, left });
+    }
+    const removed = new Set(), changed = new Set();
+    for (const row of [...picked, ...(sel ? [sel] : [])]) {
+      if (!row.key) continue;
+      const fresh = available.get(row.key);
+      if (!fresh) removed.add(row.origin || row.ref);
+      else if (fresh.left !== row.left) changed.add(row.origin || row.ref);
+    }
+    if (one('incoming')) {
+      draft.lines = draft.lines.filter(x => available.has(x.key)).map(x => ({
+        ...x, left: available.get(x.key).left,
+      }));
+      if (draft.source && !available.has(draft.source)) {
+        draft.source = null;
+        delete draft.values.q;
+        delete draft.values.rate;
+      }
+    }
+    d = next;
+    revision = latest.revision;
+    snapshot = structuredClone(d);
+    draft.revision = revision;
+    window.pendingDraft.restore(draft, true);
+    if (hasDraft) window.pendingDraft.store();
+
+    const id = x => one('invoice') ? x.originId : x.key;
+    const oldIds = new Set([...previous.values()].map(id));
+    const ids = new Set(src.map(id));
+    const added = [...ids].filter(key => !oldIds.has(key)).length;
+    const note = added ? added + ' new' : 'Up to date';
+    $('#pendingStatus').textContent = note + ' · ' + ids.size + (one('invoice') ? ' pending DCs' : ' pending lines');
+    const changes = [];
+    if (removed.size) changes.push('No longer pending: ' + [...removed].join(', '));
+    if (changed.size) changes.push('Balance changed: ' + [...changed].join(', '));
+    if (oldNumber !== val('no')) changes.push('Entry number changed to ' + val('no'));
+    if (changes.length) {
+      const warning = changes.join('. ') + '. Review the entry before saving.';
+      $('#pendingStatus').textContent = warning;
+      warnEntry(warning);
+    }
+  } catch {
+    $('#pendingStatus').textContent = 'Could not refresh. Check your connection and try again.';
+  } finally {
+    form.inert = false;
+    $('#refreshPending').textContent = label;
+  }
 }

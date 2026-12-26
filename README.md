@@ -16,8 +16,14 @@ Use only the Universal CNC production site. In the production deploy context, se
 - `TURSO_AUTH_TOKEN` is a write-capable database token with permission to create tables.
 - `ADMIN_PASSWORD` is a unique random password of at least 8 characters. The username is `admin`.
 
-Keep secrets out of Git, static files and preview contexts. Netlify site protection is separate from app sign-in. The first session request creates the schema transactionally. Sign-in establishes a 12-hour HttpOnly cookie. Changing the password and redeploying invalidates previous sessions.
+Keep secrets out of Git, static files and preview contexts. Netlify site protection is separate from app sign-in. The first session request creates the schema transactionally. Sign-in establishes a seven-day HttpOnly cookie. Changing the password and redeploying invalidates previous sessions.
 
 The billing function serves /api/session and /api/workspace. Saves check the workspace revision, document series and linked balances within one write transaction. Stale saves receive HTTP 409. Reload to see changes made on another device. Each page currently loads the complete workspace, so review payload size and plan pagination as history grows.
 
 Run `npm run test:db` with Chrome installed to test the handlers and screens using isolated local libSQL files. No production credentials are required. Before entering real data verify sign-in, save company details, confirm those details on another device, then sign out. Arrange independent backups and test restoration before relying on the database for long-term retention.
+
+## Draft recovery
+
+The browser stores one unfinished entry per screen in the current tab. Refreshing or returning to that screen restores its draft after authentication. A successful save or Clear removes the current draft. Signing out clears all drafts in that tab. Closing the tab can lose unfinished entries. Drafts never reserve numbers or quantities and do not sync across devices. Review restored quantities if another device changed the records.
+
+Open Settings to see when the authenticated Turso read succeeded. To check persistence, save a real company detail and verify it from a different signed-in device. No test invoice is necessary.

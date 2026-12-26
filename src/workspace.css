@@ -413,3 +413,22 @@ body[inert] {
 #phoneHead select {
   min-width: 0;
 }
+
+.dbStatus, .draftStatus {
+  color: #066655;
+  background: #e1f6f0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: .9rem;
+  margin: 8px 0 14px;
+}
+.draftStatus.warning { color: #783b00; background: #fff0d7; }
+.pendingRefresh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.pendingRefresh button { color: #006757; min-height: 44px; }
+.pendingRefresh small { overflow-wrap: anywhere; flex: 1 1 130px; }

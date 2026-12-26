@@ -77,7 +77,7 @@ function boot() {
       types.map((t) => t[1]),
     ) +
     '</div>' +
-    row('<h1>' + name + '</h1>') +
+    row('<h1>' + name + '</h1><button type="button" id="refreshReport">↻ Refresh report</button>') +
     '<p>' +
     hint +
     '</p>' +
@@ -108,6 +108,7 @@ function boot() {
     (status || mode === 1 ? selectField('state', 'Status', ['All', 'Pending', 'Completed']) : '') +
     '</div><div id=orderPick></div><div id=contact></div></section>' +
     '<div id=metrics></div><section class=records><div class=reportTools><div class=findBox><svg viewBox="0 0 24 24" aria-hidden=true><circle cx=10 cy=10 r=6.5 /><path d="M15 15L21 21"/></svg><input type=search id=query aria-label="Search results" placeholder="Search results by name, number or item"><button type=button aria-label="Clear search" hidden>×</button></div><div class=row><button data-action="excel()">Export to Excel</button><button class=primary data-action="printReport()">Print preview</button></div></div><div id=result></div></section>';
+  $('#refreshReport').onclick = refreshReport;
   for (let b of all('.accountChoice button'))
     b.onclick = () => {
       $('#role').value = b.textContent;
@@ -764,3 +765,34 @@ async function excel() {
 }
 window.addEventListener('hashchange', boot);
 boot();
+
+async function refreshReport() {
+  const button = $('#refreshReport');
+  button.disabled = true;
+  button.textContent = 'Refreshing…';
+  try {
+    const latest = await fetchLatestWorkspace();
+    if (!latest || !button.isConnected) return;
+    const fields = ['from','to','query','role','partyFilter','kind','view','state'];
+    const filters = new Map(fields.filter(id => $('#' + id)).map(id => [id, val(id)]));
+    const selected = new Set(all('#orderPick input:checked').map(el => el.value));
+    const expanded = $('#orderPick details')?.open;
+    data = d = latest.data;
+    revision = latest.revision;
+    boot();
+    for (const [id, v] of filters) $('#' + id).value = v;
+    for (const b of all('.accountChoice button')) b.setAttribute('aria-pressed', b.textContent === val('role'));
+    if ($('#find-partyFilter')) $('#find-partyFilter').value = val('partyFilter');
+    for (const el of all('#orderPick input')) el.checked = selected.has(el.value);
+    if ($('#orderPick details')) $('#orderPick details').open = expanded;
+    render();
+    const done = $('#refreshReport');
+    done.textContent = '✓ Updated';
+    setTimeout(() => { if (!done.disabled) done.textContent = '↻ Refresh report'; }, 2000);
+  } catch {
+    warnEntry('Could not refresh the report. Check your connection and try again.');
+  } finally {
+    button.disabled = false;
+    button.textContent = '↻ Refresh report';
+  }
+}

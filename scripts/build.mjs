@@ -38,6 +38,7 @@ for (const { key, path, title } of screens) {
       : key === 'reports'
         ? combine(['filters', 'reports'], 'js')
         : "if(master&&!one('opening'))masters();else start()",
+    key === 'reports' ? '' : source('drafts.js'),
     source('responsive.js'),
     key === 'reports' || key === 'settings' ? '' : source('filters.js'),
   ].join('\n;\n');

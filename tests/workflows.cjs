@@ -48,12 +48,22 @@ const { chromium } = require('playwright'),
       if (overflow.length) errors.push(step + ':' + overflow);
     };
     const save = async (no, total) => {
+      if (production && process.argv.includes('--database')) {
+        const snapshot = () => p.evaluate(() => ({
+          picked, total, party, revision, number: document.querySelector('#no').value,
+        }));
+        const before = await snapshot();
+        await p.reload();
+        await p.waitForSelector('#phoneBar', { state: 'attached' });
+        assert.deepEqual(await snapshot(), before, step + ' restored after refresh');
+      }
       await check();
       await click('form footer .primary');
       await p.waitForSelector('dialog[open]');
       const rec = production
         ? await p.evaluate(() => d.log[0])
         : await p.evaluate(() => JSON.parse(recordStore.getItem(storage)).log[0]);
+      if (production) assert(await p.evaluate(() => draftStore.read() === null));
       assert.equal(rec.f.no, no);
       if (total != null) assert.equal(rec.total, total);
       if (['sales', 'invoice', 'out', 'returns', 'delivery'].includes(step)) {
