@@ -1,0 +1,161 @@
+/* Screen only. Leave printed forms and PDF capture on their document styles. */
+@media screen {
+  body, body.dashboard {
+    --steel:#20262d;
+    --secondary:#515c68;
+    --line:#dce0e4;
+    --stroke:var(--line);
+    --signal:#ff852e;
+    --tool:#a33b00;
+    --tint:#fff1e5;
+    --green:var(--tool);
+    --mint:var(--tool);
+    --tone:var(--secondary);
+    --paper:#f4f5f6;
+    background:var(--paper);
+    color:var(--steel);
+  }
+  body > header, body.dashboard .dashHead { background:#1b2027; color:#fff }
+  .logo, #phoneHead strong { letter-spacing:-.035em }
+  body .logo b, #phoneHead b {
+    border-radius:7px;
+    color:#181d24;
+    background:var(--signal);
+    font-family:system-ui,sans-serif;
+    font-weight:850;
+    letter-spacing:-.07em;
+    clip-path:polygon(0 0,100% 0,100% 76%,76% 100%,0 100%);
+  }
+  header nav a, .dashHead nav button {color:#c9cfd7; border-bottom-width:3px}
+  header nav a:hover, .dashHead nav button:hover {color:white;background:#ffffff09;border-color:#737b84}
+  header nav .on, .dashHead nav button.active, .dashHead nav button.active:hover {
+    color:white; background:#ffffff0b; border-color:var(--signal)
+  }
+  header nav .on svg, .dashHead nav button.active svg { color:var(--signal) }
+  header small button, .dashboard #exitDashboard {
+    color:#f3f4f6; background:transparent; border:1px solid #525a64;
+    border-radius:7px; font-size:14px; padding-inline:13px
+  }
+  header small button:hover, .dashboard #exitDashboard:hover {background:#363d47}
+  .dashboard #syncNow:not(.stale) {color:#dfe6e9;background:#30373f;border-radius:7px}
+  .dashboard #syncNow:not(.stale)::before {
+    content:''; width:7px; height:7px; background:#74dcb1; border-radius:50%
+  }
+  body aside a, body.reporting aside a { color:#414a55; border-radius:7px }
+  aside h4 {color:#68737f;font-size:11px;letter-spacing:.13em}
+  body aside a:hover {background:#f3f4f5}
+  body aside a.on, body.reporting aside a.on, body #phoneBar button.active, .dashboard #phoneBar button.active {
+    color:#8d3404; background:var(--tint)
+  }
+  body aside a.on {box-shadow:inset 3px 0 var(--signal)}
+  body #phoneBar button {color:#535e69}
+  #phoneSteps {background:var(--paper)}
+  #phoneSteps button span, section h2 i, .tag {
+    color:var(--tool); background:var(--tint); font-weight:700; border-radius:6px
+  }
+  #phoneSteps button[aria-current='step'], .accountChoice button[aria-pressed=true] {
+    background:var(--steel); border-color:var(--steel); color:white
+  }
+  #phoneSteps button[aria-current='step'] span {background:var(--signal);color:#121820}
+  main :is(h1,h2) {color:#171d24;letter-spacing:-.035em}
+  main :is(p,small), label {color:var(--secondary)}
+  main section, main article, dialog, .dashboard article, .summaryGrid .metric, .quick button {
+    border:1px solid var(--line); border-radius:12px; box-shadow:0 2px 4px #1e253008
+  }
+  input, select, button {border-radius:7px;border-color:#cbd1d7;color:var(--steel)}
+  input, select {accent-color:var(--tool)}
+  input:focus, select:focus {outline:3px solid #ff852e38; border-color:#ba4d0a}
+  :is(a,button):focus-visible, .dashboard button:focus-visible {outline:3px solid #cc580f; outline-offset:2px}
+  body .primary, .setup a {background:var(--signal);border-color:#ef741f;color:#171c22;font-weight:700}
+  body .primary:hover, .setup a:hover {background:#ff9b50;color:#14181f;border-color:#ef741f}
+  .link:hover, .refreshHeading .quietRefresh:is(:hover,:focus-visible,:active) {color:var(--tool);background:var(--tint)}
+  .hint, .balance, .massGrid, .jobTable .jobBand td {background:#f2f4f6;color:#36404c;border-color:var(--line)}
+  .billing details, .billing #body td input[type=number], #summary .total, .massGrid dd,
+  #body .batchInfo, .jobBar span, .pendingChoices b, .lookup .suggestions [aria-selected=true] strong {color:var(--steel)}
+  .ledgerRow.final {background:var(--steel);color:white;box-shadow:inset 4px 0 var(--signal)}
+  .ledgerRow.final :is(output,strong) {color:white}
+  .jobBar .jobAction {color:#303841;border-color:#bfc7cf}
+  .figures > div:last-child {background:var(--tint);border-color:#f4d7be;color:#7b3106}
+  .suggestions [aria-selected=true], .billing #body tr:focus-within, .dc:has(:checked),
+  .pendingChoices [aria-pressed=true] {background:#fff6ee; border-color:#e7792e}
+  .suggestions .highlight {background:#ffdfbe;color:#722c00}
+  :is(.scroll,.registerWrap) table th, .recent .recHead {
+    color:#414b56; background:#edf0f2; border-color:#d3d9de
+  }
+  body :is(.scroll,.registerWrap) table td, body #body .scroll table td:first-child,
+  body .scroll table td b, .registerWrap .register .detail td, .lookup .suggestions [role=option] {color:var(--steel)}
+  .registerWrap .register .subtotal td, .registerWrap .register .subtotal {background:#fff3e9}
+  .registerWrap .register .grand td {color:white;background:var(--steel)}
+  .scroll table td small, .registerWrap .accountRole {color:#53606c}
+
+  #phoneHead select, #phoneHead button {background-color:#323943;color:white;border-color:#555f6b}
+  #phonePicker > button.on, #withoutJob, .materialActions button, .jobBar .jobAction:hover {
+    background:var(--tint); color:var(--tool); border-color:#f3ba92
+  }
+  #withoutJob:hover, .materialActions button:hover {background:#ffe2ca}
+  #orderPick details, .filterStatus button:enabled, #profile span, .sourceLabel, .scroll td b[id^='l'] {color:var(--tool)}
+  #entry > .row button.link, #body section > .link {background:var(--tint)}
+  .billing #bar, #netvalue, .net label:last-of-type {color:var(--steel)}
+  .billing button.primary:disabled {color:#4e5964;background:#e3e6e9;border-color:#d7dce0}
+  .billing > footer {border-radius:10px; border-color:var(--line)}
+  .partyDetails, .ledgerRow.before, #taxPanel .gross, .accountChoice {
+    background:#f3f5f6; border-color:var(--line); color:var(--steel)
+  }
+  .partyDetails dt, .massGrid dt, .jobBar .jobProgress, .accountChoice button:not([aria-pressed=true]) {color:var(--secondary)}
+  .partyDetails dd, .jobBar .jobProgress b {color:var(--steel)}
+  .partyDetails div + div {border-color:#d4d9de}
+  .ledgerRow.before {box-shadow:inset 4px 0 #8b959e}
+  .dashboard .dashTools {gap:7px}
+  /* The machining illustration stays out of the data grid. */
+  .dashboard .welcome {
+    position:relative; isolation:isolate; overflow:hidden; border-radius:12px;
+    display:grid; justify-content:start; gap:5px; align-content:center;
+    padding:19px 24px; min-height:112px; border:1px solid var(--line);
+    background:linear-gradient(102deg,#fff 20%,#e9edf0)
+  }
+  .welcome::before, .welcome::after {content:''; position:absolute; inset:0; z-index:-1; pointer-events:none}
+  .welcome::before {
+    background-image:linear-gradient(#80899524 1px,transparent 1px),linear-gradient(90deg,#80899524 1px,transparent 1px);
+    background-size:20px 20px; mask-image:linear-gradient(90deg,transparent 27%,black 95%)
+  }
+  .welcome::after {background:url('/robot.svg') right 4% center / auto 96% no-repeat}
+  .welcome h1 svg {display:none}
+  .welcome > div {justify-content:start;color:var(--secondary)}
+  .welcome > div span {font-variant-numeric:tabular-nums; color:#424d59}
+  .metric.blue, .metric.green {--ink:#ad4305;--wash:#ffefdf}
+  .metric.purple, .metric.orange {--ink:#414b57;--wash:#eef1f4}
+  .metricIcon {border-radius:9px}
+  .metricText {color:#525e6a}
+  .metricText strong, .record strong, .unbilled strong {color:var(--steel);font-variant-numeric:tabular-nums}
+  .metric > svg {color:#7c8692}
+  .summaryGrid button.metric:hover, .quick button:hover {border-color:#ed914f;background:#fffaf6;box-shadow:0 2px 6px #8334000a}
+  .quick button {border-radius:9px}
+  .quick button svg,.quick button:last-child svg {color:#bf4b07}
+  .taskList button > svg:first-child {color:#59636d}
+  .taskList button b {background:#eef0f2}
+  .taskList button:nth-child(3) b, .unbilled {background:var(--tint);color:#813406;border-radius:8px}
+  .unbilled button,.recent #showAll,.resume strong,.record b {color:var(--tool)}
+  .taskList button:hover,.recent button.record:hover {background:#fff8f2}
+  .range,.resume button {background:#eef1f3;color:var(--steel)}
+  .range button[aria-pressed=true] {color:#20252b}
+  .keys span::before, .column span {background:#f37920}
+  .keys span + span::before, .column + .column span {background:#505d69}
+  .column span {border-radius:3px 3px 0 0}
+  .tick span,.month label,.keys {color:var(--secondary)}
+  .column em {background:var(--steel);color:white}
+}
+@media screen and (max-width:760px) {
+  .dashboard .welcome {padding:14px;gap:2px;min-height:84px}
+  .welcome::after {background-position:right -8px center;background-size:34% auto}
+  .welcome::before {mask-image:linear-gradient(90deg,transparent 45%,black)}
+  .welcome > div {display:flex;flex-wrap:wrap;max-width:70vw;gap:3px;font-size:12px}
+  .welcome > div span {padding-left:7px;margin-left:4px}
+  .dashboard .welcome h1 {font-size:22px}
+  .dashboard .metricIcon {border-radius:6px}
+  .dashboard #exitDashboard {padding-inline:9px;font-size:13px}
+}
+@media screen and (max-width:430px) {
+  .welcome > div {flex-direction:column;align-items:start}
+  .welcome > div span {margin:0;padding:0;border:none}
+  .welcome::after {background-size:44% auto}
+}

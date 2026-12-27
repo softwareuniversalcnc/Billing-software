@@ -7,6 +7,7 @@ test('only production routes and public assets are published', async () => {
   assert.equal(new Set(screens.map((s) => s.path)).size, 20);
   const expected = [
     'chevron.svg',
+    'robot.svg',
     'index.html',
     'session.js',
     'application.css',

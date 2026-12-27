@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" fill="none">
+  <title>Articulated CNC loading arm</title>
+  <defs>
+    <linearGradient id="paint" x1="0" y1="0" x2=".5" y2="1">
+      <stop stop-color="#ffab53"/><stop offset=".46" stop-color="#ff8126"/><stop offset="1" stop-color="#e95b0c"/>
+    </linearGradient>
+    <linearGradient id="alloy"><stop stop-color="#87919b"/><stop offset=".32" stop-color="#f7fafb"/><stop offset="1" stop-color="#9ca7af"/></linearGradient>
+    <g id="joint">
+      <circle r="19" fill="#e66a17"/><circle r="15" fill="#37414b"/>
+      <circle r="10" fill="url(#alloy)"/><circle r="4" fill="#343d46"/>
+      <path stroke="#bbc4cb" d="M0-12v-2M0 12v2M-12 0h-2M12 0h2"/>
+    </g>
+  </defs>
+  <g stroke="#8c979e" stroke-width=".85" opacity=".56">
+    <path d="M5 150h310M39 116V55h65M199 10h85v112M45 142A101 101 0 0 1 147 41" stroke-dasharray="4 4"/>
+    <path d="M172 30a78 78 0 0 1 120 63M54 135A90 90 0 0 1 97 63M44 145v10m240-10v10M279 10h10m-5-5v10M7 150h306"/>
+  </g>
+  <g stroke="#222b33" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M210 128l-17-70 11-10 35 52-1 26" fill="#46515b"/>
+    <path d="M196 44l47 54" stroke="#1c252e" stroke-width="14"/>
+    <path d="M196 44l47 54" stroke="url(#alloy)" stroke-width="7"/>
+    <path d="M214 128l-47-84 30-16 59 75-1 25z" fill="url(#paint)"/>
+    <path d="M189 60l27 47 18-10-31-42z" fill="#b44611" stroke="none"/>
+    <path d="M207 56l23 30" stroke="#ffb56b" stroke-width="3"/>
+    <path d="M186 47q-18-53-73-20L78 54Q60 65 74 80" stroke-width="7"/>
+    <path d="M179 26L125 22 67 67l12 21 55-26 50-6z" fill="#45515d"/>
+    <path d="M187 23L137 17 73 62l13 22 59-27 43 1z" fill="url(#paint)"/>
+    <path d="M104 51l38-26 20 2-21 2-36 26z" fill="#ffba74" stroke="none"/>
+    <path d="M124 56l18-9 7-12-32 17z" fill="#b7490d" stroke="none"/>
+    <use href="#joint" transform="translate(182 39) scale(1.17)"/>
+    <path d="M100 73L84 89l-22-3-4-17 16-12 14-3z" fill="#ff862c"/>
+    <path d="M58 71h24v25H58z" fill="url(#alloy)"/>
+    <path d="M55 92h30v9H55z" fill="#36414b"/>
+    <path d="M60 101v13h6v6H54v-19m26 0v13h-6v6h12v-19" fill="#adb7bf"/>
+    <use href="#joint" transform="translate(77 71) scale(.79)"/>
+    <path d="M64 116h12v14H64z" fill="url(#alloy)"/>
+    <path d="M60 122h20v5H60z" fill="#bac4ca"/>
+    <path d="M43 145v-7h54v7z" fill="#667580"/>
+    <path d="M35 145h70v5H35z" fill="#313b44"/>
+    <path d="M202 128v-17l19-21h22l17 20v18" fill="url(#paint)"/>
+    <use href="#joint" transform="translate(232 110) scale(.95)"/>
+    <path d="M198 127h67v10h-67z" fill="url(#alloy)"/>
+    <path d="M192 145l5-10h69l6 10z" fill="#48545f"/>
+    <path d="M183 144h96v6h-96z" fill="#232c34"/>
+    <path d="M203 131h8m5 0h6m33 0h5" stroke-width="3"/>
+  </g>
+</svg>
