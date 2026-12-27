@@ -19,6 +19,7 @@ const { chromium } = require('playwright'),
       errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     p.on('dialog', (d) => {
+      if (d.type() === 'confirm' && d.message().startsWith('Update JO-')) return d.accept();
       if (!d.message().startsWith('Reset all sample')) errors.push(d.message());
       d.accept();
     });
@@ -159,20 +160,21 @@ const { chromium } = require('playwright'),
       await go('sales');
       assert.equal(await p.evaluate(() => src[0].left), 60);
       await go('jobs');
+      await fill('order', 'CUST-50');
       await pick('who', c);
       await pick('proc', proc);
       await pick('finished', 'Bearing sleeve');
       for (let [id, v] of Object.entries({ weight: 100, raw: 5000, scrap: 0.1, q: 200, rate: 20 }))
         await fill(id, v);
       await save('JO-0003', 4000);
-      await go('returns');
-      await fill('b0', 2);
-
-      await save('DC-0005', 0);
       await go('delivery');
       await fill('b0', 30);
-      await fill('w0', 15);
-      await save('DC-0006', 750);
+      if (production) await click('#t0'); else await fill('w0', 15);
+      await save('DC-0005', 750);
+      await go('returns');
+      await fill('b0', 2);
+      if (production) await click('#t0');
+      await save('DC-0006', 0);
       await go('invoice');
       await click('#dc0');
       await save('INV-0005', 708);
@@ -192,9 +194,11 @@ const { chromium } = require('playwright'),
       await go('incoming');
       await pick('who', s);
       await fill('dc', 'VT-77');
+      if (production) {await fill('b0',20); await fill('labour0',10); await click('#t0');} else {
       await click('.pendingChoices button');
       await fill('q', 20);
       await fill('rate', 10);
+      }
       await save('SDCIN-0002', 200);
       await go('purchase');
       await pick('who', s);
@@ -292,7 +296,7 @@ const { chromium } = require('playwright'),
       await pick('who', c);
       await fill('date', '2027-04-01');
       await fill('b0', 170);
-      await fill('w0', 85);
+      if (production) await click('#t0'); else await fill('w0', 85);
       await save('DC-0001', 4250);
       await go('invoice');
       await fill('date', '2027-04-01');
@@ -344,10 +348,15 @@ const { chromium } = require('playwright'),
         ['SDCOUT-0002', 15],
         ['SDCOUT-0003', 5],
       ]) {
+        if (production) {
+          const idx=await p.evaluate(ref=>src.findIndex(x=>x.origin===ref),ref);
+          await fill('b'+idx,qty); await fill('labour'+idx,10); await click('#t'+idx);
+        } else {
         await click('.pendingChoices button:has-text("' + ref + '")');
         await fill('q', qty);
         await fill('rate', 10);
         await click('#entry button.link');
+      }
       }
       await save('SDCIN-0003', 200);
       await go('payment');
@@ -387,6 +396,21 @@ const { chromium } = require('playwright'),
         await p.waitForSelector('#state');
         await fill('query', 'Vertex');
         assert.equal(await p.evaluate(() => model.rows.length), 0);
+      }
+      if (production && process.argv.includes('--database')) {
+        await go('jobs');
+        await click(phone ? '#phoneHead [aria-label="Saved records"]' : 'main [data-action^=historyList]');
+        await click('dialog tr:has-text("JO-0003") button:has-text("Edit")');
+        await fill('rate', 1);
+        await click('form footer .primary');
+        await p.waitForSelector('#entryWarning:has-text("collected")');
+        await fill('rate', 25);
+        await click('form footer .primary');
+        await p.waitForSelector('dialog[open]');
+        await go('collection');
+        const amounts = await p.evaluate(() => d.log.filter(r => r.k === 'invoice' && r.picked.some(x => x.customerOrder === 'CUST-50')).map(r => r.total).sort((a,b)=>a-b));
+        assert.deepEqual(amounts,[885,5015]);
+        assert(await p.evaluate(() => d.sources.some(x => x.k === 'collection' && x.q === 885 && d.used[x.key] === 200)));
       }
       assert.deepEqual(errors, []);
       console.log(width, 'passed');

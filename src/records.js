@@ -41,12 +41,14 @@ function needsSetup() {
 listen(window, 'pageshow', (event) => {
   if (event.persisted) location.reload();
 });
-async function persist() {
+async function persist(plan,jobStatus) {
   if (saving) return false;
   saving = true;
   document.body.inert = true;
   const changes = {};
-  for (const key of Object.keys(d)) {
+  if (jobStatus) changes.jobStatus = jobStatus;
+  else if (plan) changes.log = {upsert:[plan.documents[0]],remove:[]};
+  else for (const key of Object.keys(d)) {
     if (key === 'log' || key === 'sources') {
       const id = key === 'log' ? 'id' : 'key';
       const old = new Map(snapshot[key].map((row) => [row[id], row]));
@@ -85,7 +87,16 @@ async function persist() {
     if (!response.ok) throw Error();
     const result = await response.json();
     if (result.revision == null || result.revision === revision) throw Error();
-    if (result.document) {
+    if (jobStatus) {
+      applyJobStatus(d,result.statusChange);
+    } else if (plan) {
+      const updates = result.updates || plan;
+      const docs = new Map(updates.documents.map(r => [r.id,r]));
+      const sources = new Map(updates.sources.map(x => [x.key,x]));
+      d.log = d.log.map(r => docs.get(r.id) || r);
+      d.sources = d.sources.map(x => sources.get(x.key) || x);
+      d.last = updates.documents[0].f.who;
+    } else if (result.document) {
       d.sources = [...result.sources, ...d.sources.filter((x) => x.originId !== result.document.id)];
       d.log[0] = result.document;
     }

@@ -26,11 +26,13 @@ for (const { path, title } of screens) {
 }
 const app = [
   'const pages = ' + JSON.stringify(pages) + ', paths = ' + JSON.stringify(paths),
+  source('materials.mjs').replaceAll('export function', 'function'),
+  source('job-update.mjs').replace('export function', 'function'),
   source('navigation.js'),
   source('dashboard.js'),
   'function mountScreen(k, signal) {',
   'const route = key => paths[key]',
-  combine(['records', 'workspace', 'documents', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
+  combine(['records', 'workspace', 'documents', 'job-status', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
   "if (k === 'reports') document.body.classList.add('reporting')",
   'function setupFilters() {' + source('filters.js') + '\n}',
   "if (k === 'reports') setupFilters()",

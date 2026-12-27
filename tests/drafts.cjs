@@ -56,20 +56,28 @@ const attach = require('./api-fixture.cjs');
       for (const key of ['sales', 'delivery', 'returns', 'incoming', 'collection', 'payment']) {
         await go(key);
         if (key === 'incoming') {
-          await p.click('.pendingChoices button');
-          await p.fill('#q', '3');
-          await p.fill('#rate', '20');
+          await p.fill('#b0', '3');
+          await p.fill('#labour0', '20');
+          await p.click('#t0');
         } else if (['collection','payment'].includes(key)) {
           await p.check('#c0');
           await p.fill('#a0', '5');
         } else {
           await p.fill('#b0', '3');
-          if (key === 'sales') await p.click('#t0');
-          if (key === 'delivery') await p.fill('#w0', '2');
+          await p.click('#t0');
         }
         const before = await p.evaluate(() => picked);
         const updated = await p.evaluate(() => {
           const state = structuredClone(window.billingState);
+          if (['delivery','returns'].includes(src[0].k)) {
+            const job = state.data.log.find(r => r.id === src[0].originId);
+            state.data.log.unshift({...job,id:'new-id'});
+            if (src[0].k === 'returns') {
+              const line = state.data.sources.find(x => x.originId === job.id && x.k === 'delivery');
+              state.data.sources.unshift({...line,key:'new-delivery',originId:'new-id'});
+              state.data.used['new-delivery'] = 50;
+            }
+          }
           state.data.sources.unshift({ ...src[0], key: 'new-line', originId: 'new-id', ref: src[0].ref });
           state.revision++;
           return state;

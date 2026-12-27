@@ -1,6 +1,33 @@
-const flow = one('sales', 'delivery', 'returns', 'invoice');
+const rowEntry = one('sales', 'delivery', 'returns', 'incoming');
+const flow = rowEntry || one('invoice');
+function itemRows() {
+  const incoming = one('incoming');
+  const pieces = src.every(x => isPieces(x.u));
+  const quantity = one('returns') ? 'Returning now (kg)' : one('delivery') ? 'Pieces to deliver'
+    : incoming ? (pieces ? 'Pieces received' : 'Quantity received') : 'Quantity to bill';
+  const heading = incoming ? 'Supplier DC out & item' : one('sales') ? 'Purchase order & item' : 'Job order & item';
+  const action = one('sales') ? 'Add to bill' : incoming ? 'Add to receipt' : 'Add to DC';
+  const rate = pieces ? 'Labour / piece (₹)' : 'Labour / unit (₹)';
+  return table([heading, quantity, ...(incoming ? [rate] : []), 'Pending', action].join('|'),
+    src.map((x,i) => {
+      const id = d.items.find(m => m[0] === x.item)?.[6];
+      const refs = [...new Set([x.origin, x.customerOrder || x.ref, x.customerRef].filter(Boolean))];
+      const detail = [id && 'IT-' + id, x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
+      const label = esc(x.item + ' · ' + x.origin);
+      return [
+        '<b>' + (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + '</b><br>' +
+          esc(refs.join(' · ')) + ' · ' + esc(x.date.split('-').reverse().join('/')) +
+          '<br><small>' + esc(detail.join(' · ')) + '</small>',
+        '<input aria-label="' + quantity + ' · ' + label + '" id=b' + i +
+          ' type=number min=0 max="' + x.left + '" step="' + (isPieces(x.u) ? 1 : 'any') + '" placeholder="0">',
+        ...(incoming ? ['<input aria-label="' + rate + ' · ' + label + '" id=labour' + i +
+          ' type=number min=0 step=any placeholder="₹">'] : []),
+        '<b id=l' + i + '></b>',
+        btn('Add', 'toggleRow(' + i + ')', 'link').replace('<button', '<button id=t' + i),
+      ];
+    }));
+}
 function billRows() {
-  sel = null;
   let invoice = one('invoice'),
     delivery = one('delivery');
   let groups = invoice ? [...new Set(src.map((x) => x.originId))] : [];
@@ -34,88 +61,46 @@ function billRows() {
           );
         })
         .join('')
-    : table(
-        one('sales') ? 'Order & item|Quantity for now|Pending|Add to bill' :
-        'Order & item|Available|' +
-          (delivery ? 'Deliver (Nos)' : 'Quantity now') +
-          (delivery ? '|Weight (kg)' : '') +
-          '|Left after save|Draft',
-        src.map((x, i) => [
-          '<b>' +
-            esc(x.item) +
-            '</b><br>' +
-            (d.items.find((m) => m[0] === x.item)
-              ? '<small>IT-' + d.items.find((m) => m[0] === x.item)[6] + '</small> · '
-              : '') +
-            esc(x.ref) +
-            ' · ' +
-            esc(x.date) +
-            '<br><small>' +
-            esc(x.process) +
-            (one('returns') ? '' : ' · ' + money(x.r) + ' / ' + esc(x.u)) +
-            '</small>',
-          ...(one('sales') ? [] : [x.left + ' ' + esc(x.u) + '<br><small>of ' + x.q + '</small>']),
-          '<input aria-label="' + (one('sales') ? 'Quantity for now · ' + esc(x.item) + ' · ' : 'Quantity now ') +
-            i +
-            '" id=b' +
-            i +
-            ' type=number min=0 max="' +
-            x.left +
-            '" step="' +
-            (x.u == 'Nos' ? 1 : 'any') +
-            '" placeholder="0">',
-          ...(delivery
-            ? [
-                '<input aria-label="Weight ' +
-                  i +
-                  '" id=w' +
-                  i +
-                  ' type=number min=0 step=any placeholder="kg">',
-              ]
-            : []),
-          '<b id=l' + i + '></b>',
-          btn('Add', 'toggleRow(' + i + ')', 'link').replace('<button', '<button id=t' + i),
-        ]),
-      );
+    : itemRows();
+  const heading = {
+    invoice:'Choose delivery challans to invoice', sales:'Open purchase orders',
+    incoming:'Items received from supplier', delivery:'Finished pieces to deliver', returns:'Material & scrap to return'
+  }[k];
+  const instructions = {
+    invoice:'Select a DC to include all its items. Only labour is charged.',
+    sales:'Enter the quantity to bill, then select Add.',
+    incoming:'Enter the quantity received and the labour rate, then select Add.',
+    delivery:'Enter the number of pieces delivered on this DC, then select Add.',
+    returns:'Enter the weight to return in kg, then select Add. Close the job to return unmachined material.'
+  }[k];
+  const parent = {invoice:'delivery', sales:'orders', incoming:'out', delivery:'jobs', returns:'jobs'}[k];
   $('#body').innerHTML = card(
     2,
-    invoice
-      ? 'Choose pending delivery challans'
-      : one('sales')
-        ? 'Open purchase orders'
-        : delivery
-          ? 'Finished pieces to deliver'
-          : 'Scrap to return',
-    '<p class="instruction">' +
-      (invoice
-        ? 'Select a DC to include all its items. Only labour is charged.'
-        : one('sales')
-          ? 'Enter a quantity, then select Add. Pending shows how much of the order will remain. You can edit added quantities here.'
-        : 'Enter a quantity to add it to this draft. Change it here any time before saving.') +
-      '</p>' +
-      (src.length
-        ? html
-        : '<div class=hint>No pending ' +
-          (invoice ? 'delivery challans' : one('sales') ? 'purchase orders' : 'job items') +
-          ' for this customer.</div>' +
-          btn(
-            invoice ? 'Open delivery challans' : one('sales') ? 'Enter a sales order' : 'Enter a job order',
-            invoice ? "go('delivery')" : one('sales') ? "go('orders')" : "go('jobs')",
-            'link',
-          )) +
+    heading,
+    '<p class="instruction">' + instructions +
+      (invoice ? '' : ' Edit added quantities in the same row.') + '</p>' +
+      (src.length ? html : '<div class=hint>No pending ' +
+        ({invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs', delivery:'finished pieces', returns:'material or scrap'}[k]) +
+        ' for this ' + (one('incoming') ? 'supplier' : 'customer') + '.</div>' +
+        btn('Open ' + P.find(row => row[0] === parent)[1], "go('" + parent + "')", 'link')) +
       (one('sales') ? btn('＋ Add item without PO', 'manualLine()', 'link') + '<div id=extras></div>' : '') +
       '<div id=draft class=balance></div>',
   );
-  if (delivery) offerMaterialReturn();
+  if (delivery) { offerMaterialReturn(); jobControls(); }
 
 }
 function toggleRow(i) {
   let el = $('#b' + i);
-  if (one('sales') && !el.dataset.added) {
+  const rate = $('#labour' + i);
+  if (!el.dataset.added) {
     const issue = el.dataset.limitError || inputIssue(el);
     if (issue || !(+el.value > 0)) {
       el.focus();
       return warnEntry(issue || 'Enter a quantity before adding this item.', el);
+    }
+    if (rate && (rate.value === '' || !rate.validity.valid)) {
+      rate.focus();
+      return warnEntry('Enter the supplier labour rate. Enter 0 if there is no charge.', rate);
     }
     hideWarning();
     el.dataset.added = 'yes';
@@ -123,7 +108,7 @@ function toggleRow(i) {
     delete el.dataset.added;
     clearError(el);
     el.value = '';
-    if ($('#w' + i)) $('#w' + i).value = '';
+    if (rate) { clearError(rate); rate.value = ''; }
   } else el.focus();
   calc();
 }
@@ -163,17 +148,14 @@ function draft() {
   let list = src.flatMap((x, i) => {
     let q = one('invoice') ? ($('#dc' + refs.indexOf(x.originId)).checked ? x.left : 0) : N('b' + i);
     if (!one('invoice')) {
-      const added = one('sales') ? $('#b' + i).dataset.added : q;
+      const added = $('#b' + i).dataset.added;
       $('#l' + i).textContent = q > x.left || q < 0 ? '—' : +(x.left - q).toFixed(6) + ' ' + x.u;
       $('#t' + i).textContent = added ? 'Remove' : 'Add';
       $('#t' + i).closest('tr').style.background = added ? '#effaf6' : '';
       if (!added) return [];
-      if ($('#w' + i)) {
-        $('#w' + i).required = q > 0;
-        $('#w' + i).min = q > 0 ? '0.001' : '0';
-      }
     }
-    return q ? [{ ...x, q, kg: N('w' + i), hsn: x.hsn || d.items.find((m) => m[0] == x.item)?.[3] }] : [];
+    return q ? [{ ...x, q, r:one('incoming') ? N('labour'+i) : x.r,
+      hsn: x.hsn || d.items.find(m => m[0] === x.item)?.[3] }] : [];
   });
   for (let box of all('.extra')) {
     let [item, process, q, r] = box.querySelectorAll('select,input[type=number]'),
@@ -185,8 +167,7 @@ function draft() {
     (one('invoice')
       ? new Set(list.map((x) => x.originId)).size +
         (new Set(list.map((x) => x.originId)).size === 1 ? ' DC selected' : ' DCs selected')
-      : one('sales') ? list.length + (list.length === 1 ? ' item on this bill' : ' items on this bill')
-      : list.length + (list.length === 1 ? ' item in this draft' : ' items in this draft')) +
+      : list.length + (list.length === 1 ? ' item added' : ' items added')) +
     '</b>' +
     list
       .map(
@@ -251,27 +232,17 @@ async function refreshPendingList() {
     if (!next[supplier ? 'suppliers' : 'customers'].some(row => row[0] === party)) throw Error();
 
     const available = new Map();
-    for (const x of next.sources) {
+    for (const x of materialBook(next).sources) {
       if (x.party !== party || x.k !== k) continue;
       const left = +(x.q - (next.used[x.key] || 0)).toFixed(6);
-      if (left > 0.00001) available.set(x.key, { ...x, left });
+      if (left > 0) available.set(x.key, { ...x, left });
     }
     const removed = new Set(), changed = new Set();
-    for (const row of [...picked, ...(sel ? [sel] : [])]) {
+    for (const row of picked) {
       if (!row.key) continue;
       const fresh = available.get(row.key);
       if (!fresh) removed.add(row.origin || row.ref);
       else if (fresh.left !== row.left) changed.add(row.origin || row.ref);
-    }
-    if (one('incoming')) {
-      draft.lines = draft.lines.filter(x => available.has(x.key)).map(x => ({
-        ...x, left: available.get(x.key).left,
-      }));
-      if (draft.source && !available.has(draft.source)) {
-        draft.source = null;
-        delete draft.values.q;
-        delete draft.values.rate;
-      }
     }
     snapshot = next;
     d = structuredClone(snapshot);

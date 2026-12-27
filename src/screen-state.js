@@ -1,7 +1,7 @@
 const recentId = history.state?.dashboard?.id;
 if (recentId) {
   const record = d.log.find(r => r.id === recentId && r.k === k);
-  if (record) preview(record, true);
+  if (record) viewSaved(record);
 }
 let interacted = false, checking;
 for (const type of ['input', 'change', 'pointerdown', 'keydown', 'focusin']) {

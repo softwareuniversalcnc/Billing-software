@@ -184,7 +184,7 @@ function render() {
         r.f.ref,
         r.f.order,
         kind(r),
-        ...r.picked.flatMap((x) => [x.item, x.ref, x.process, x.job]),
+        ...r.picked.flatMap((x) => [x.item, x.ref, x.process, x.job, x.customerOrder, x.customerRef]),
       ].join(' '),
     );
   const status = (left) =>
@@ -377,7 +377,7 @@ function render() {
       mode === 5 ? 'Supplier' : 'Customer',
       'Order / reference',
       'Item',
-      'Ordered',
+      type === 'jobs' ? 'Ordered / generated' : 'Ordered',
       mode === 5 ? 'Received' : mode === 6 ? 'Delivered' : 'Returned',
       'Pending',
       'Status',
@@ -387,14 +387,20 @@ function render() {
       docs = new Set();
     for (let r of records.filter((r) => r.k === type && (!chosen.length || chosen.includes(r.id)))) {
       for (let x of sourceMap.get(r.id) || []) {
-        if (x.k === 'returns' && !x.ref.endsWith('Scrap')) continue;
+        if (x.k === 'returns' && !x.ref.endsWith('Scrap') && !x.unmachined) continue;
+        const line = r.picked[x.jobLine ?? 0];
+        const output = type === 'jobs' && sourceMap.get(r.id).find(s =>
+          s.k === 'delivery' && (s.jobLine ?? 0) === (x.jobLine ?? 0));
+        const mass = output && materialBalance(line, sum(moves(output), m => m.x.q));
+        const closed = x.k === 'delivery' && r.closed;
+        const capacity = x.k === 'returns' && !x.unmachined ? mass.scrap : x.q;
         const actions = moves(x),
           used = sum(actions, (m) => m.x.q),
-          left = +(x.q - used).toFixed(4);
+          left = closed ? 0 : Math.max(0, +(capacity - used).toFixed(6));
         if (
           !status(left) ||
           !matches(
-            [r.f.who, docRef(r), r.f.ref, x.item, x.ref, x.process, ...actions.map((m) => docRef(m.r))].join(
+            [r.f.who, docRef(r), r.f.order, r.f.ref, x.item, x.ref, x.process, ...actions.map((m) => docRef(m.r))].join(
               ' ',
             ),
           )
@@ -409,11 +415,11 @@ function render() {
             : x.k === 'returns'
               ? x.ref.endsWith('Scrap')
                 ? 'Scrap'
-                : 'Material'
+                : 'Unmachined material'
               : '';
         const ref = [
           x.k === 'delivery'
-            ? 'Received ' + r.picked.map((item) => item.item + ' ' + item.weight + ' kg').join(', ')
+            ? 'Received ' + kgText(line.weight) + ' · Raw used ' + kgText(mass.raw) + ' · ' + (closed ? 'Unmachined ' : 'Raw left ') + kgText(mass.remaining)
             : '',
           docRef(r),
           r.f.order && r.f.order !== r.f.no ? r.f.order : '',
@@ -426,10 +432,11 @@ function render() {
           r.f.who,
           ref,
           [category === x.item ? '' : category, x.item, x.process].filter(Boolean).join(' · '),
-          qLabel(x.q, x.u),
+          qLabel(capacity, x.u),
           qLabel(used, x.u),
           qLabel(left, x.u),
-          left > 0 ? 'Pending' : 'Completed',
+          closed ? 'Closed' + (mass.pieces ? ' · ' + mass.pieces + ' short' : '') :
+            left > 0 ? 'Pending' : x.k === 'returns' && !r.closed ? 'Up to date' : 'Completed',
         ]);
         if (detailed)
           for (let m of actions)
@@ -441,7 +448,7 @@ function render() {
                 '',
                 qLabel(m.x.q, x.u),
                 '',
-                m.x.kg ? m.x.kg + ' kg' : '',
+                m.r.k !== 'delivery' && m.x.kg ? m.x.kg + ' kg' : '',
               ],
               'detail',
             );

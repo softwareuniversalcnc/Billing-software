@@ -59,7 +59,7 @@
     "key": "returns",
     "title": "Material & scrap return",
     "group": "",
-    "description": "Return job scrap here. For unused material, choose Delivery challan → DC without JO.",
+    "description": "Record scrap and unmachined material returned to the customer.",
     "path": "material-scrap-return"
   },
   {
@@ -87,7 +87,7 @@
     "key": "incoming",
     "title": "Supplier DC in",
     "group": "",
-    "description": "Record work received against an outgoing challan.",
+    "description": "Match received items and labour charges to the DCs sent to this supplier.",
     "path": "supplier-dc-in"
   },
   {

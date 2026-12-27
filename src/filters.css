@@ -280,3 +280,16 @@ body .filterFields .lookup input[type='search'] {
     flex-basis: 100%;
   }
 }
+
+.filterFields > div.filterDates {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  flex: 1 1 306px;
+}
+.filterDates label { display: grid; min-width: 0; gap: 5px; margin: 0; }
+.filterDates input[type=date] { width: 100%; min-width: 0; height: 45px; padding-inline: 8px; }
+.filterDates input[aria-invalid=true] { border-color: #b74421; }
+@media(max-width:700px) {
+  body .filterFields > div.filterDates { flex: 1 0 100%; }
+}

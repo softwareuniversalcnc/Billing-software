@@ -40,7 +40,9 @@ listen(document, 'click', (e) => {
       lines.splice(number, 1);
       return refresh();
     case 'view':
-      return preview(d.log[number]);
+      return viewSaved(d.log[number]);
+    case 'job-line':
+      return switchJobLine(number);
     case 'editOrder':
       return editOrder(number);
     case 'toggleRow':

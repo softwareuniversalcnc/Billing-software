@@ -221,8 +221,7 @@ async function removeMaster(i) {
 const supplier = one('payment', 'purchase', 'out', 'incoming'),
   cash = one('payment', 'collection'),
   tax = one('sales', 'invoice', 'purchase'),
-  multi = cash || one('invoice'),
-  linked = one('sales', 'returns', 'delivery', 'incoming');
+  multi = cash;
 const series = {
   opening: 'OB',
   orders: 'SO',
@@ -284,11 +283,6 @@ function syncNo() {
     prior = d.log[updating];
   const no = prior ? prior.f.no : nextNo(date);
   const error = prior && prior.fy !== fy ? 'Keep this saved order in its original financial year.' : '';
-  const old = val('no');
-  if (one('jobs') && old !== no && val('order') === old) {
-    $('#order').value = no;
-    $('#order').oninput();
-  }
   $('#no').value = no;
   $('#yearHint').textContent = 'FY ' + fy + (error ? ' · ' + error : '');
   $('#yearHint').classList.toggle('danger', !!error);
@@ -296,23 +290,23 @@ function syncNo() {
   return !error;
 }
 let lines = [],
-  manual = false,
   src = [],
   picked = [],
   total = 0,
   sub = 0,
   discount = 0,
   party,
-  sel,
   updating = -1;
+let jobLine = 0, staleJob = false;
 function start() {
   if (needsSetup()) return;
   window.clearEntryDraft?.();
   const today = new Date().toLocaleDateString('sv-SE');
   let id = nextNo(today);
   lines = [];
-  manual = false;
   updating = -1;
+  jobLine = 0;
+  staleJob = false;
   main.innerHTML =
     topbar +
     '<form>' +
@@ -337,7 +331,7 @@ function start() {
                 ? 'Invoice no.'
                 : one('out')
                   ? 'Our DC Out no.'
-                  : 'Entry no.',
+                  : 'Our entry no.',
             id,
             '',
             'readonly',
@@ -351,10 +345,10 @@ function start() {
               field('po', 'Customer PO no.', '', '', 'required') +
               field('pod', 'PO date', today, 'date') +
               field('due', 'Delivery date', today, 'date'),
-            jobs: field('order', 'Order no.', id) + field('ref', 'Reference no.', id),
+            jobs: field('order', 'Customer order no. *', '', '', 'required') + field('ref', 'Customer reference no. (optional)'),
             sales: field('vehicle', 'Through / vehicle no.', ''),
             delivery: field('vehicle', 'Vehicle no.'),
-            incoming: field('dc', 'Supplier’s DC no.') + field('dcd', 'Supplier’s DC date', today, 'date'),
+            incoming: field('dc', 'Supplier DC no.') + field('dcd', 'Supplier DC date', today, 'date'),
             purchase:
               field('bill', 'Supplier bill no.') +
               field('bd', 'Bill date', today, 'date') +
@@ -376,7 +370,7 @@ function start() {
     $('form footer button').onclick = () => {
       if (!picked.length || confirm('Clear this draft?')) start();
     };
-  if (flow)
+  if (flow && !one('incoming'))
     $('#info').insertAdjacentHTML(
       'afterend',
       '<details><summary>Shipping and print details</summary>' +
@@ -388,13 +382,7 @@ function start() {
         '</details>',
     );
   if (one('jobs')) {
-    let orig = val('order');
-    $('#order').oninput = () => {
-      if (val('ref') === orig) $('#ref').value = val('order');
-      orig = val('order');
-    };
-    $('#order').required = true;
-    $('#ref').required = true;
+    $('#order').oninput = () => $('#order').setCustomValidity(val('order').trim() ? '' : 'Enter the customer order number.');
   }
   $('#no').insertAdjacentHTML('afterend', '<small id=yearHint></small>');
   $('#date').oninput = $('#date').onchange = syncNo;
@@ -418,17 +406,21 @@ function start() {
   if (d.last && names(supplier ? 'suppliers' : 'customers').includes(d.last) && !one('store', 'opening'))
     $('#who').value = d.last;
   if (history.state?.dashboard && one('invoice', 'returns')) {
-    const pending = d.sources.filter(x => x.k === k && x.q > (d.used[x.key] || 0) &&
-      (k !== 'returns' || x.ref.endsWith('Scrap')));
+    const pending = materialBook(d).sources.filter(x => x.k === k && x.q > (d.used[x.key] || 0));
     if (pending.length && !pending.some(x => x.party === $('#who').value)) $('#who').value = pending[0].party;
   }
   $('#who').onchange = () => {
-    if (picked.length && flow && !confirm('Switch customer and clear this draft?')) {
+    if (one('jobs') && updating >= 0 && d.sources.some(x => x.originId === d.log[updating].id && d.used[x.key])) {
+      $('#who').value = party;
+      return warnEntry('Keep the original customer when editing a job.');
+    }
+    if (flow && (picked.length || all('#body [id^=b][type=number],#body [id^=labour]').some(el=>el.value)) && !confirm('Switch ' + (supplier ? 'supplier' : 'customer') + ' and clear this draft?')) {
       $('#who').value = party;
       return;
     }
     for (let key of ['vehicle', 'ship', 'electronic']) if ($('#' + key)) $('#' + key).value = '';
-    lines = [];
+    if (one('jobs') && updating >= 0) lines[jobLine] = current();
+    else lines = [];
     refresh();
   };
   $('form').onsubmit = save;
@@ -452,11 +444,11 @@ function refresh() {
         .join('') +
       '</dl>'
     : '';
-  src = d.sources
-    .filter((x) => !one('returns') || x.ref.endsWith('Scrap'))
+  const stock = one('delivery','returns') ? materialBook(d) : d;
+  src = stock.sources
     .filter((x) => x.k == k && x.party == party)
     .map((x) => ({ ...x, left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
-    .filter((x) => x.left > 0.00001 && !lines.some((y) => y.key == x.key));
+    .filter((x) => x.left > 0 && !lines.some((y) => y.key == x.key));
   if (flow) {
     billRows();
     $('form').className = 'billing';
@@ -483,7 +475,7 @@ function refresh() {
       (cash
         ? card(
             3,
-            'Payment details',
+            one('collection') ? 'Collection details' : 'Payment details',
             grid(
               field('method', 'Method', '', ['Cheque', 'Bank transfer', 'Cash', 'UPI']) +
                 field('cheque', 'Cheque / reference no.') +
@@ -494,40 +486,11 @@ function refresh() {
   } else if (one('opening'))
     $('#body').innerHTML = card(2, 'Opening amount', grid(num('q', 'Amount (₹)', 10000)));
   else {
-    $('#body').innerHTML = card(
-      2,
-      one('sales')
-        ? 'Items to bill'
-        : one('jobs')
-          ? 'Material & finished pieces'
-          : one('returns')
-            ? 'Return details'
-            : 'Item details',
-      (linked
-        ? grid(
-            field(
-              'source',
-              one('sales')
-                ? 'Open purchase orders'
-                : one('incoming')
-                  ? 'Our pending DC Out'
-                  : 'Pending documents',
-              '',
-              src
-                .map((x) => x.ref + '  ·  FY ' + x.fy + '  ·  ' + x.item + '  ·  ' + x.left + ' ' + x.u)
-                .concat(one('sales') ? ['＋ New item without PO'] : []),
-            ),
-          )
-        : '') + '<div id=entry></div><div id=lines></div>',
-    );
-    if (linked) {
-      if (one('incoming')) $('#source').selectedIndex = -1;
-      $('#source').onchange = entry;
-      if (manual && one('sales')) $('#source').selectedIndex = src.length;
-    }
+    $('#body').innerHTML = card(2, one('jobs') ? 'Material & finished pieces' : 'Item details',
+      '<div id=entry></div><div id=lines></div>');
     entry();
   }
-  if (flow || cash || one('incoming')) addPendingRefresh();
+  if (flow || cash) addPendingRefresh();
   if (!tax || !$('#taxPanel') || $('#taxPanel').dataset.party !== party) {
     $('#summary').innerHTML = tax ? taxPanel() : '<section><div id=amount></div></section>';
     if (tax) $('#taxPanel').dataset.party = party;
@@ -535,79 +498,21 @@ function refresh() {
   calc();
 }
 function entry() {
-  sel = linked ? src[$('#source').selectedIndex] : null;
-  manual = false;
-  let items = d.items.filter((x) =>
-    one('sales', 'orders') ? x[1] == 'Sales item' : one('jobs') ? x[1] == 'Labour charge' : true,
-  );
-  let proc = field('proc', 'Process', '', names('process')),
-    q = 0;
-  $('#entry').innerHTML =
-    linked && !sel && !one('sales')
-      ? src.length
-        ? '<p>Choose a pending DC above to enter a receipt.</p>'
-        : '<p>No pending items.</p>'
-      : (sel ? '<div id=balance class=balance></div>' : '') +
-        grid(
-          (sel
-            ? ''
-            : field(
-                'item',
-                one('jobs') ? 'Received item' : 'Item',
-                '',
-                items.map((x) => x[0]),
-                'required',
-              )) +
-            (one('jobs') ? num('weight', 'Received (kg)', 0) + num('raw', 'Material value (₹)', 0) : '') +
-            (one('jobs', 'orders', 'sales', 'out') ? proc : '') +
-            (one('jobs')
-              ? field(
-                  'finished',
-                  'Returnable item',
-                  '',
-                  items.map((x) => x[0]),
-                ) + num('scrap', 'Scrap per piece (kg)', 0)
-              : '') +
-            num(
-              'q',
-              one('delivery')
-                ? 'Delivery (pieces)'
-                : one('jobs')
-                  ? 'Returnable pieces'
-                  : one('incoming')
-                    ? 'Received quantity'
-                    : one('sales')
-                      ? 'Deliver now (' + (sel?.u || 'Nos') + ')'
-                      : 'Quantity (' + (sel?.u || items[0]?.[2] || 'Nos') + ')',
-              q,
-            ) +
-            (one('delivery') ? num('kg', 'Delivery weight (kg)', 40) : '') +
-            (one('returns', 'store')
-              ? ''
-              : num(
-                  'rate',
-                  one('incoming')
-                    ? 'Labour per unit (₹)'
-                    : one('out')
-                      ? 'Material value per unit (₹)'
-                      : one('delivery')
-                        ? 'Material / piece (₹)'
-                        : one('jobs')
-                          ? 'Labour / piece (₹)'
-                          : 'Rate (₹)',
-                  one('incoming') ? '' : (sel?.r ?? items[0]?.[5] ?? 0),
-                )),
-        ) +
-        '<div id=details></div>' +
-        row('<small id=unit></small>' + btn('＋ Add to list', 'addLine()', 'link'));
-  if (sel) {
-    $('#entry').insertAdjacentHTML(
-      'afterbegin',
-      '<div class=sourceLabel>' + esc(sel.ref) + ' · ' + esc(sel.item) + '</div>',
-    );
-    $('#q').max = sel.left;
-    if (one('sales', 'delivery')) $('#rate').readOnly = true;
-  }
+  const items = d.items.filter(x => one('orders') ? x[1] === 'Sales item' :
+    one('jobs') ? x[1] === 'Labour charge' : true);
+  const labels = {jobs:'Finished pieces ordered',orders:'Quantity ordered',out:'Quantity sent',
+    purchase:'Quantity purchased',store:'Quantity'};
+  $('#entry').innerHTML = grid(
+    field('item', one('jobs') ? 'Raw material' : 'Item', '', items.map(x=>x[0]), 'required') +
+    (one('jobs') ? num('weight','Raw material received (kg)',0) + num('raw','Material value (₹)',0) : '') +
+    (one('jobs','orders','out') ? field('proc','Process','',names('process')) : '') +
+    (one('jobs') ? field('finished','Finished item','',items.map(x=>x[0])) +
+      num('scrap','Estimated scrap per piece (kg)',0) : '') +
+    num('q',labels[k] || 'Quantity',0) +
+    (one('store') ? '' : num('rate', one('out') ? 'Material value per unit (₹)' :
+      one('jobs') ? 'Labour per piece (₹)' : 'Rate per unit (₹)',items[0]?.[5] ?? 0))
+  ) + '<div id=details></div>' +
+    row('<small id=unit></small>' + btn('＋ Add to list','addLine()','link'));
   if ($('#q')) $('#q').step = one('jobs') || isPieces(current().u) ? 1 : 'any';
   if ($('#item'))
     $('#item').onchange = () => {
@@ -615,7 +520,16 @@ function entry() {
       if ($('#rate')) $('#rate').value = items[$('#item').selectedIndex][5];
       calc();
     };
-  $('#lines').innerHTML = lines.length
+  if (one('jobs') && updating >= 0) {
+    const x = lines[jobLine];
+    for (const key of ['item','weight','raw','finished','scrap','q']) $('#' + key).value = x[key];
+    $('#proc').value = x.process;
+    $('#rate').value = x.r;
+    $('#entry [data-action^=addLine]').remove();
+    $('form footer .primary').textContent = 'Review changes';
+    $('#lines').innerHTML = lines.length > 1 ? table('Job line|Finished item|Pieces|', lines.map((line,i) =>
+      [i+1, esc(line.finished), line.q, i === jobLine ? 'Editing' : btn('Edit', 'job-line:' + i, 'link')])) : '';
+  } else $('#lines').innerHTML = lines.length
     ? table(
         'Added item|Qty|Value|',
         lines.map((x, i) => [
@@ -630,17 +544,16 @@ function entry() {
 }
 
 function current() {
-  let item = sel?.item || val('item'),
+  let item = val('item'),
     m = d.items.find((x) => x[0] == item);
   return {
-    ...sel,
     item,
     q: N('q'),
     r: N('rate'),
-    u: sel?.u || m?.[2],
-    process: val('proc') || sel?.process,
-    ref: sel?.ref || val('po'),
-    date: sel?.date || val('pod'),
+    u: m?.[2],
+    process: val('proc'),
+    ref: val('po'),
+    date: val('pod'),
     finished: val('finished'),
     weight: N('weight'),
     kg: N('kg'),
@@ -648,6 +561,13 @@ function current() {
     scrap: N('scrap'),
     hsn: m?.[3],
   };
+}
+function switchJobLine(index) {
+  if (!validLine()) return;
+  lines[jobLine] = current();
+  jobLine = index;
+  entry();
+  window.pendingDraft?.store();
 }
 function addLine() {
   if (!validLine()) return;
@@ -660,39 +580,7 @@ function calc() {
   if (!$('#amount')) return;
   let q = N('q'),
     x = current();
-  if ($('#balance') && sel)
-    $('#balance').innerHTML =
-      row(
-        '<span>Ordered　<b>' +
-          sel.q +
-          '</b></span><span>Previously recorded　<b>' +
-          (sel.q - sel.left) +
-          '</b></span><span>Remaining after this entry　<b>' +
-          +(sel.left - q).toFixed(3) +
-          ' ' +
-          sel.u +
-          '</b></span>',
-      ) +
-      '<progress max="' +
-      sel.q +
-      '" value="' +
-      (sel.q - sel.left + q) +
-      '"></progress>';
-  if ($('#details'))
-    $('#details').innerHTML = one('jobs')
-      ? '<div class="balance jobMetrics"><span>Material per piece</span><b>' +
-        money(q ? x.raw / q : 0) +
-        '</b><span>Total scrap</span><b>' +
-        +(q * x.scrap).toFixed(3) +
-        ' kg</b></div>'
-      : sel
-        ? '<div class=hint>' +
-          esc(sel.process) +
-          (one('delivery') ? '　 ·　 Labour ' + money(sel.lc) + ' per piece excluded' : '') +
-          '　 ·　 ' +
-          esc(sel.date) +
-          '</div>'
-        : '';
+  if ($('#details')) $('#details').innerHTML = one('jobs') ? jobFigures(x) : '';
   if ($('#unit')) $('#unit').textContent = x.u ? 'Unit · ' + x.u : '';
   picked = flow
     ? draft()
@@ -705,6 +593,9 @@ function calc() {
       : one('opening')
         ? [{ item: val('side'), q: 1, r: q }]
         : [...lines, ...(q ? [x] : [])];
+  if (one('jobs') && updating >= 0) {
+    picked = lines.map((line, i) => i === jobLine ? x : line);
+  }
   sub = picked.reduce((a, b) => a + b.q * b.r, 0);
   discount = 0;
   if (tax) calculateTax();
@@ -712,7 +603,7 @@ function calc() {
   if (flow) {
     let submit = $('form footer .primary');
     submit.disabled = !picked.length;
-    submit.textContent = 'Save & preview →';
+    submit.textContent = one('incoming') ? 'Save supplier receipt' : 'Save & preview →';
     if (!$('#bar')) submit.insertAdjacentHTML('beforebegin', '<b id=bar></b>');
     $('#bar').textContent = picked.length
       ? one('returns')
@@ -749,6 +640,8 @@ function calc() {
 async function save(e) {
   e.preventDefault();
   if (!syncNo()) return $('#date').reportValidity();
+  if (one('jobs') && updating >= 0 && staleJob)
+    return warnEntry('This job changed on another device. Reopen it from Saved records before saving.');
   calc();
   if (!validDocument()) return;
   if (!party.trim()) return alert('Choose a customer or supplier first.');
@@ -774,6 +667,28 @@ async function save(e) {
       ),
     };
   if (tax) rec.tax = breakdown;
+  if (one('jobs')) {
+    f.order = f.order.trim();
+    f.ref = f.ref.trim();
+    if (!f.order) return warnEntry('Enter the customer order number.');
+    if (updating >= 0) {
+      let plan;
+      try { plan = jobUpdate(d, rec); }
+      catch (error) { return warnEntry(error.message); }
+      const affected = plan.documents.slice(1);
+      const summary = affected.map(r => {
+        const old = d.log.find(a => a.id === r.id);
+        return r.f.no + (old.total === r.total ? '' : '   ' + money(old.total) + ' → ' + money(r.total));
+      });
+      if (!confirm('Update ' + f.no + '?' + (affected.length ?
+          '\n\nThese saved documents and their reprints will change.\n' + summary.join('\n') : '') +
+          '\n\nPreviously shared PDFs will stay unchanged.')) return;
+      if (!(await persist(plan))) return;
+      start();
+      preview(rec, true);
+      return;
+    }
+  }
   d.last = f.who;
   if (updating >= 0) {
     let prev = d.log[updating];
@@ -813,11 +728,12 @@ async function save(e) {
     if (one('jobs')) {
       let a = {
         process: x.process,
+        jobLine: picked.indexOf(x), customerOrder: f.order, customerRef: f.ref,
         job: f.ref || f.order || f.no,
         lc: x.r,
         hsn: d.items.find((m) => m[0] == x.finished)?.[3],
       };
-      source('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(4), 0, 'Kg', {
+      source('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(6), 0, 'Kg', {
         ...a,
         hsn: '—',
       });
@@ -825,6 +741,7 @@ async function save(e) {
     }
     if (one('delivery') && x.key)
       source('invoice', f.no, x.item, x.q, x.lc, 'Nos', {
+        dcLine: picked.indexOf(x), customerOrder: x.customerOrder, customerRef: x.customerRef,
         jobOrderId: x.originId,
         jobOrderNumber: x.origin,
         jobOrderLineKey: x.key,
@@ -853,11 +770,12 @@ function historyList() {
         r.k == k
           ? [
               [
-                esc(documentNumber(r.f.no)),
+                esc(documentNumber(r.f.no)) + (one('jobs') ? '<br><small>' +
+                  esc([r.f.order, r.f.ref].filter(Boolean).join(' · ')) + '</small>' : ''),
                 esc(r.f.who),
                 r.f.date,
                 btn('View', 'view:' + i + '', 'link') +
-                  (one('orders') ? btn('Edit', 'editOrder(' + i + ')', 'link') : ''),
+                  (one('orders','jobs') ? btn('Edit', 'editOrder(' + i + ')', 'link') : ''),
               ],
             ]
           : [],
@@ -867,15 +785,40 @@ function historyList() {
 }
 function editOrder(i) {
   dlg.close();
+  if (d.log[i].closed) return warnEntry('Reopen this job in Delivery challan before editing.');
   start();
   updating = i;
   let r = d.log[i];
   for (let [key, v] of Object.entries(r.f)) if ($('#' + key)) $('#' + key).value = v;
   syncNo();
-  lines = [...r.picked];
+  lines = structuredClone(r.picked);
   refresh();
-  $('#q').value = 0;
+  if (!one('jobs')) $('#q').value = 0;
   calc();
+  main.scrollTop = 0;
+}
+async function viewSaved(r) {
+  if (!['delivery','returns','invoice'].includes(r.k)) return preview(r);
+  // A different device may have corrected this job since the list opened.
+  try {
+    const state = window.billingState;
+    const response = await fetch('/api/workspace?since=' + state.revision, {
+      cache:'no-store', signal:AbortSignal.any([signal, AbortSignal.timeout(15000)])
+    });
+    if (response.status === 401) return location.reload();
+    if (!response.ok) throw Error();
+    const result = await response.json();
+    if (signal.aborted) return;
+    if (result.data && result.revision > window.billingState.revision) window.billingState = result;
+    const currentRecord = window.billingState.data.log.find(row => row.id === r.id);
+    if (!currentRecord || !(result.data || result.unchanged)) throw Error();
+    preview(currentRecord);
+  } catch {
+    if (!signal.aborted) {
+      dlg.close();
+      warnEntry('Could not verify the latest copy. Reconnect before reprinting.');
+    }
+  }
 }
 function preview(r, saved = false) {
   if (['sales', 'invoice', 'delivery', 'returns', 'out'].includes(r.k)) return paper(r, saved);
@@ -899,7 +842,7 @@ function preview(r, saved = false) {
       r.f.date +
       '　' +
       esc(
-        r.f.direction || r.f.po || r.f.ref || (r.k === 'incoming' && r.f.dc ? 'Supplier’s DC ' + r.f.dc : ''),
+        (r.k === 'jobs' ? [r.f.order, r.f.ref].filter(Boolean).join(' · ') : '') || r.f.direction || r.f.po || r.f.ref || (r.k === 'incoming' && r.f.dc ? 'Supplier’s DC ' + r.f.dc : ''),
       ) +
       '</p>' +
       table(
@@ -1062,6 +1005,7 @@ function calculateTax() {
   output('rounding', round, round < 0 ? '− ' : round ? '+ ' : '');
   output('netvalue', cents(total), total < 0 ? '− ' : '');
   breakdown = {
+    manual: all('#taxPanel [data-fixed]').map(el => el.id),
     percent,
     discount,
     inclusive: inclusive / 100,

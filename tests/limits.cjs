@@ -10,6 +10,7 @@ async function run(browser, width) {
   const errors = [];
   p.on('pageerror', (err) => errors.push(err.message));
   p.on('dialog', (dlg) => {
+    if (dlg.type() === 'confirm' && dlg.message().startsWith('Update JO-')) return dlg.accept();
     errors.push(dlg.message());
     dlg.dismiss();
   });
@@ -44,6 +45,11 @@ async function run(browser, width) {
     await reject('q', -1, /positive/);
   }
   await go('jobs');
+  assert.equal(await p.inputValue('#order'), '');
+  assert.equal(await p.inputValue('#ref'), '');
+  assert(await p.locator('#order').evaluate(el => el.required && !el.validity.valid));
+  await fill('order', 'CUST-50');
+  assert.equal(await p.inputValue('#ref'), '');
   await reject('q', -1, /positive/);
   await fill('q', 1500);
   await fill('weight', 750);
@@ -60,7 +66,7 @@ async function run(browser, width) {
       assert.equal(await p.evaluate(() => picked.length), 0);
     }
     await fill('b' + index, 500);
-    await fill('w' + index, 250);
+    await click('#t' + index);
     const dc = await save();
     assert.equal(dc.picked[0].originId, job.id);
     ids.push(dc.id);
@@ -97,7 +103,50 @@ async function run(browser, width) {
   );
   await reject('b' + scrap, 151, /150 Kg remaining/);
   await fill('b' + scrap, 1.5);
+  await click('#t' + scrap);
   assert.equal((await save()).picked[0].q, 1.5);
+  if (process.argv.includes('--database')) {
+    const history = async (doc, action) => {
+      await click(width < 700 ? '#phoneHead [aria-label="Saved records"]' : 'main [data-action^=historyList]');
+      await click('dialog tr:has-text("' + doc + '") button:has-text("' + action + '")');
+    };
+    await go('jobs');
+    await history(job.f.no, 'Edit');
+    assert.equal(await p.inputValue('#q'), '1500');
+    await fill('q', 1499);
+    await click('form footer .primary');
+    await p.waitForSelector('#entryWarning:has-text("1500")');
+    await fill('q', 1600);
+    await fill('order', 'PO-CHANGE');
+    await fill('ref', 'REF-CHANGE');
+    await fill('raw', 32000);
+    await p.reload();
+    await p.waitForSelector('#order');
+    assert.equal(await p.inputValue('#order'), 'PO-CHANGE');
+    await click('form footer .primary');
+    await p.waitForSelector('dialog[open]');
+    await go('delivery');
+    const changed = await p.evaluate(id => src.find(x => x.originId === id),job.id);
+    assert.equal(changed.left,100);
+    assert.equal(changed.r,20);
+    const log = await p.evaluate(() => d.log);
+    const issued = log.find(r => r.id === inv.id);
+    assert.equal(issued.total,inv.total);
+    assert.equal(issued.picked.filter(x => x.customerRef === 'REF-CHANGE').length,3);
+    assert(log.some(r => r.k === 'returns' && r.picked.some(x => x.ref === 'PO-CHANGE · Scrap')));
+    for (const id of ids) {
+      const doc = log.find(r => r.id === id);
+      assert.equal(doc.total,10000);
+      assert.equal(doc.picked[0].q,500);
+    }
+    await history(log.find(r => r.id === ids[0]).f.no,'View');
+    await p.waitForSelector('.sheet');
+    assert.match(await p.innerText('.sheet'),/PO-CHANGE · REF-CHANGE/);
+    await go('invoice');
+    await history(inv.f.no, 'View');
+    await p.waitForSelector('.sheet');
+    assert.match(await p.innerText('.sheet'),/PO-CHANGE · REF-CHANGE/);
+  }
   await go('sales');
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));
   await reject('b' + ix, 701, /700 Nos remaining/);
@@ -109,11 +158,11 @@ async function run(browser, width) {
   await reject('q', 1.5, /whole number/);
   await reject('q', -2, /positive/);
   await go('incoming');
-  await click('.pendingChoices button');
-  await reject('q', 381, /380 Nos remaining/);
-  await fill('q', 380);
+  await reject('b0', 381, /380 Nos remaining/);
+  await fill('b0', 380);
   await fill('dc', 'T-25');
-  await fill('rate', 10);
+  await fill('labour0', 10);
+  await click('#t0');
   assert.equal((await save()).picked[0].q, 380);
   for (const page of ['collection', 'payment']) {
     await go(page);

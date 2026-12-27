@@ -1,3 +1,5 @@
+import { materialBook, changeJobStatus } from '../src/materials.mjs';
+import { jobUpdate } from '../src/job-update.mjs';
 import { randomUUID } from 'node:crypto';
 const prefixes = {
   opening: 'OB',
@@ -46,7 +48,7 @@ export async function readWorkspace(db, tokenHash, now) {
       read('SELECT * FROM masters', 'ORDER BY position'),
       read('SELECT header FROM documents', 'ORDER BY rowid DESC'),
       read('SELECT document_id,detail FROM document_lines', 'ORDER BY document_id,position'),
-      read('SELECT key,detail,capacity_micro-remaining_micro AS used FROM balances', 'ORDER BY document_id,line_position'),
+      read('SELECT key,line_position,detail,capacity_micro-remaining_micro AS used FROM balances', 'ORDER BY document_id,line_position'),
     ],
     'read',
   );
@@ -59,7 +61,10 @@ export async function readWorkspace(db, tokenHash, now) {
     pending = [];
   for (const row of sources.rows) {
     if (row.used) used[row.key] = row.used / 1e6;
-    pending.push(JSON.parse(row.detail));
+    const source = JSON.parse(row.detail);
+    if (['delivery','returns'].includes(source.k) && row.line_position != null) source.jobLine = row.line_position;
+    if (source.k === 'invoice' && row.line_position != null) source.dcLine = row.line_position;
+    pending.push(source);
   }
   const order = new Map(log.map((r, i) => [r.id, i]));
   pending.reverse().sort((a, b) => order.get(a.originId) - order.get(b.originId));
@@ -110,8 +115,8 @@ function outputs(r, x, i, emit, items) {
     micro(x.weight);
     cents(x.raw);
     micro(x.scrap);
-    const work = { process: x.process, job: f.ref || f.order || f.no, lc: x.r };
-    add('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(4), 0, 'Kg', {
+    const work = { jobLine: i, customerOrder: f.order, customerRef: f.ref, process: x.process, job: f.ref || f.order || f.no, lc: x.r };
+    add('returns', f.order + ' · Scrap', 'Scrap', +(x.scrap * x.q).toFixed(6), 0, 'Kg', {
       ...work,
       hsn: '—',
     });
@@ -122,6 +127,7 @@ function outputs(r, x, i, emit, items) {
   }
   if (k === 'delivery' && x.key)
     add('invoice', f.no, x.item, x.q, x.lc, 'Nos', {
+      dcLine: i, customerOrder: x.customerOrder, customerRef: x.customerRef,
       jobOrderId: x.originId,
       jobOrderNumber: x.origin,
       jobOrderLineKey: x.key,
@@ -129,6 +135,99 @@ function outputs(r, x, i, emit, items) {
       process: x.process,
       hsn: x.hsn,
     });
+}
+// Follow immutable source IDs, never display numbers (which repeat each year).
+async function reviseJob(tx, job, items, partyId, commands) {
+  for (const x of job.picked) {
+    check(!x.key && items.has(x.item) && items.has(x.finished) && x.q > 0 &&
+      Number.isSafeInteger(x.q) && x.u === items.get(x.item).values[2], 'Check the original job lines.');
+    micro(x.weight);
+    micro(x.scrap);
+    cents(x.raw);
+    cents(x.r);
+    x.hsn = items.get(x.item).values[3];
+  }
+  amounts(job);
+  const related = query => sql(`WITH RECURSIVE related(id) AS (
+    SELECT ? UNION
+    SELECT l.document_id FROM related p JOIN sources s ON s.document_id=p.id
+    JOIN document_lines l ON l.source_key=s.key
+    WHERE s.target IN ('delivery','returns','invoice')
+  ) ${query}`, job.id);
+  const [docs, lines, balances] = await tx.batch([
+    related('SELECT header FROM documents WHERE id IN related'),
+    related('SELECT document_id,position,detail FROM document_lines WHERE document_id IN related ORDER BY position'),
+    related('SELECT * FROM balances WHERE document_id IN related'),
+  ]);
+  const log = docs.rows.map(row => ({...JSON.parse(row.header), picked:[]}));
+  const records = new Map(log.map(r => [r.id,r]));
+  for (const row of lines.rows) records.get(row.document_id).picked.push(JSON.parse(row.detail));
+  const used = {};
+  const sources = balances.rows.map(row => {
+    const x = JSON.parse(row.detail);
+    used[x.key] = (row.capacity_micro-row.remaining_micro)/1e6;
+    if (row.line_position != null && x.originId === job.id) x.jobLine = row.line_position;
+    if (row.line_position != null && x.k === 'invoice') x.dcLine = row.line_position;
+    return x;
+  });
+  let updates;
+  try {
+    updates = jobUpdate({log, sources, used, items:[...items.values()].map(m => m.values)}, job);
+  } catch (error) {
+    throw new Invalid(error.message);
+  }
+  commands.push(sql('CREATE TABLE IF NOT EXISTS job_revisions (revision INTEGER PRIMARY KEY, job_id TEXT NOT NULL, previous TEXT NOT NULL, saved_at TEXT DEFAULT CURRENT_TIMESTAMP)'),
+    sql('INSERT INTO job_revisions(revision,job_id,previous) SELECT revision+1,?,? FROM workspace WHERE id=1', job.id, json({log,sources})));
+  for (const r of updates.documents) {
+    const {picked, ...header} = r;
+    if (r.k === 'invoice' && cents(r.sub) !== cents(records.get(r.id).sub)) amounts(r);
+    commands.push(sql('UPDATE documents SET issued=?,total_paise=?,header=? WHERE id=?',
+      r.f.date,cents(r.total),json(header),r.id));
+    if (r.id === job.id) commands.push(sql('UPDATE documents SET party_id=? WHERE id=?',partyId,r.id));
+    for (const [i,x] of picked.entries()) {
+      if (r.id !== job.id && json(x) === json(records.get(r.id).picked[i])) continue;
+      commands.push(sql('UPDATE document_lines SET item_id=?,quantity_micro=?,amount_paise=?,detail=? WHERE document_id=? AND position=?',
+        r.k === 'returns' ? null : items.get(x.item)?.id ?? null, micro(x.q),cents(x.q*x.r),json(x),r.id,i));
+    }
+  }
+  for (const x of updates.sources) commands.push(sql('UPDATE sources SET capacity_micro=?,detail=? WHERE key=?',micro(x.q),json(x),x.key));
+  return {document:job, updates};
+}
+// Reconstruct the selected jobs from saved quantities inside the write transaction.
+async function readJobStock(tx, ids) {
+  const select = query => sql(query + ' IN (SELECT value FROM json_each(?))', json(ids));
+  const [jobs, lines, rows] = await tx.batch([
+    select("SELECT header FROM documents WHERE kind='jobs' AND id"),
+    select('SELECT document_id,position,detail FROM document_lines WHERE document_id'),
+    select('SELECT * FROM balances WHERE document_id'),
+  ]);
+  const log = jobs.rows.map(row => ({...JSON.parse(row.header), picked:[]}));
+  const index = new Map(log.map(r => [r.id,r]));
+  for (const line of lines.rows) {
+    const owner = index.get(line.document_id);
+    if (owner) owner.picked[line.position] = JSON.parse(line.detail);
+  }
+  const used = {};
+  const sources = rows.rows.map(row => {
+    used[row.key] = (row.capacity_micro - row.remaining_micro)/1e6;
+    return {...JSON.parse(row.detail), jobLine:row.line_position ?? 0};
+  });
+  return {log, used, sources};
+}
+async function setJobStatus(tx, input, commands) {
+  const {id, close} = input;
+  check(typeof id === 'string' && typeof close === 'boolean');
+  const stock = await readJobStock(tx,[id]);
+  let change;
+  try { change = changeJobStatus(stock,id,close); }
+  catch (error) { throw new Invalid(error.message); }
+  const {picked, ...header} = stock.log[0];
+  commands.push(sql('UPDATE documents SET header=? WHERE id=?', json({...header,closed:close}),id));
+  for (const x of change.material) commands.push(sql(
+    'INSERT INTO sources(key,document_id,line_position,target,capacity_micro,detail) VALUES(?,?,?,?,?,?)',
+    x.key,id,x.jobLine,'returns',micro(x.q),json(x)));
+  if (!close) commands.push(sql("DELETE FROM sources WHERE document_id=? AND json_extract(detail,'$.unmachined')=1",id));
+  return change;
 }
 async function documentChanges(tx, record, masters, prefs, commands) {
   const r = structuredClone(record);
@@ -173,6 +272,19 @@ async function documentChanges(tx, record, masters, prefs, commands) {
     ),
   ]);
   const prior = previous.rows[0];
+  if (k === 'jobs') {
+    check(!r.closed && !JSON.parse(prior?.header || '{}').closed, 'Reopen the job before editing.');
+    for (const x of picked) check(x.weight > 0 && x.scrap * x.q < x.weight, 'Scrap per piece must be below raw weight per piece.');
+    check(typeof f.order === 'string' && f.order.trim() && typeof (f.ref ?? '') === 'string', 'Enter the customer order number.');
+    f.order = f.order.trim();
+    f.ref = (f.ref || '').trim();
+  }
+  if (prior && k === 'jobs' && prior.kind === 'jobs') {
+    check(prior.fy === fy && r.fy === fy && f.no === JSON.parse(prior.header).f.no, 'Keep the original job number and financial year.');
+    r.person = JSON.parse(party.details);
+    r.co = prefs.co;
+    return reviseJob(tx, r, items, party.id, commands);
+  }
   if (prior) {
     check(
       prior.kind === 'orders' && k === 'orders' && !prior.consumed && prior.fy === fy,
@@ -192,6 +304,19 @@ async function documentChanges(tx, record, masters, prefs, commands) {
   const available = new Map(
     links.rows.map((row) => [row.key, { ...JSON.parse(row.detail), remaining: row.remaining_micro }]),
   );
+  if (k === 'delivery' || k === 'returns') {
+    const ids = [...new Set(picked.map(x => available.get(x.key)?.originId).filter(Boolean))];
+    if (ids.length) {
+      const stock = await readJobStock(tx,ids);
+      const permitted = new Map(materialBook(stock).sources.map(x => [x.key,x]));
+      for (const x of picked) {
+        if (!x.key) continue;
+        const source = permitted.get(x.key);
+        check(source && source.k === k && available.has(x.key), 'Job closed or return unavailable. Refresh the list.');
+        available.get(x.key).remaining = micro(source.q) - micro(stock.used[x.key]);
+      }
+    }
+  }
   const seen = new Set(),
     dcIds = new Set(),
     generated = [];
@@ -220,7 +345,6 @@ async function documentChanges(tx, record, masters, prefs, commands) {
         ['They owe us (Dr)', 'We owe them (Cr)'].includes(f.side),
     );
   if (k === 'orders') check(f.po?.trim(), 'Enter the customer PO number.');
-  if (k === 'jobs') check(f.order?.trim() && f.ref?.trim());
   if (k === 'store') check(['Issue', 'Receipt'].includes(f.direction));
   commands.push(
     sql(
@@ -262,7 +386,7 @@ async function documentChanges(tx, record, masters, prefs, commands) {
         check(x.q === a.q, 'Select the complete DC.');
         dcIds.add(a.originId);
       }
-      if (k === 'delivery') check(micro(x.kg) > 0, 'Enter the weight delivered.');
+      if (k === 'delivery') delete x.kg;
       if (cash) check(cents(x.q) / 100 === x.q, 'Use two decimal places for payments.');
       seen.add(x.key);
       const { remaining, ...canonical } = a;
@@ -324,8 +448,11 @@ export async function saveWorkspace(db, input) {
     let result = {},
       action;
     const changed = masterKeys.filter((k) => Object.hasOwn(changes, k));
-    check(changed.length + Number(!!changes.log) + Number(!!changes.co) === 1);
-    if (changes.log) {
+    check(changed.length + Number(!!changes.log) + Number(!!changes.co) + Number(!!changes.jobStatus) === 1);
+    if (changes.jobStatus) {
+      result.statusChange = await setJobStatus(tx, changes.jobStatus, commands);
+      action = changes.jobStatus.close ? 'close-job' : 'reopen-job';
+    } else if (changes.log) {
       check(!changes.log.remove?.length && changes.log.upsert?.length === 1);
       result = await documentChanges(tx, changes.log.upsert[0], masters.rows, prefs, commands);
       action = result.document.k;
@@ -384,7 +511,7 @@ export async function saveWorkspace(db, input) {
         'INSERT INTO audit_log(revision,action,document_id) VALUES(?,?,?)',
         revision + 1,
         action,
-        result.document?.id ?? null,
+        result.document?.id ?? result.statusChange?.id ?? null,
       ),
     );
     await tx.batch(commands);

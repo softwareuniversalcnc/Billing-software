@@ -4,7 +4,7 @@ function jobReference(x) {
   const linked =
     dc?.picked.find((line) => line.originId === x.jobOrderId && line.key === x.jobOrderLineKey) ||
     dc?.picked.find((line) => line.item === x.item && line.job === x.job && line.process === x.process);
-  return [x.jobOrderNumber || linked?.origin, x.job].filter(Boolean).join(' · ');
+  return [x.jobOrderNumber || linked?.origin, x.customerOrder, x.customerRef || (!x.customerOrder && x.job)].filter(Boolean).join(' · ');
 }
 
 let warningTimer, warnedField;
@@ -74,7 +74,7 @@ function inputIssue(el) {
     id = el.id;
   if (!Number.isFinite(n)) return '';
   if (n > Number.MAX_SAFE_INTEGER) return 'Enter a smaller value.';
-  const source = /^[ab]\d+$/.test(id) ? src[Number(id.slice(1))] : id === 'q' && one('incoming') ? sel : null;
+  const source = /^[ab]\d+$/.test(id) ? src[Number(id.slice(1))] : null;
   if (n < 0 && el.min === '0') return 'Enter a positive value or clear this field.';
   if (source && n > source.left) return quantityIssue(source, source.left);
   if (id === 'discount' && n > 100) return 'Discount cannot exceed 100%.';
@@ -127,6 +127,8 @@ function validLine() {
   const el = $('#q');
   if (!el) return false;
   if (el.dataset.limitError) return warnEntry(el.dataset.limitError, el);
+  if (one('jobs') && !(N('weight') > N('scrap') * N('q')))
+    return warnEntry('Received weight must exceed estimated scrap. Check the values in kg.');
   if (!el.valueAsNumber || el.valueAsNumber < 0)
     return rejectEntry(el, 'Enter a quantity greater than zero.');
   for (const field of all('#entry input[type=number]')) {
@@ -144,10 +146,13 @@ function validDocument() {
     const issue = field.dataset.limitError || inputIssue(field);
     if (issue) return rejectEntry(field, issue);
   }
-  if (one('sales')) {
+  if (rowEntry) {
     for (const [i, item] of src.entries()) {
       const field = $('#b' + i);
-      if (+field.value > 0 && !field.dataset.added)
+      const rate = $('#labour' + i);
+      if (rate && field.dataset.added && rate.value === '')
+        return warnEntry('Enter the labour rate for ' + item.item + '.', rate);
+      if ((+field.value > 0 || rate?.value) && !field.dataset.added)
         return warnEntry('Select Add for ' + item.item + ' or clear its quantity before saving.', field);
       if (field.dataset.added && !(+field.value > 0))
         return warnEntry('Enter a quantity for ' + item.item + ' or select Remove.', field);
@@ -155,6 +160,9 @@ function validDocument() {
   }
   if (one('purchase') && Math.abs(breakdown.round) >= 1)
     return warnEntry('Round off must be less than ₹1. Use Discount for a supplier discount.');
+  if (one('jobs') && picked.some(x => !(x.weight > x.scrap * x.q)))
+    return warnEntry('Received weight must exceed estimated scrap. Check the values in kg.');
+  const validSources = one('returns','delivery') ? materialBook(d).sources : d.sources;
   const seen = new Set();
   const parents = {
     sales: 'orders',
@@ -174,7 +182,7 @@ function validDocument() {
         return warnEntry('Select a pending document first.');
       continue;
     }
-    const source = d.sources.find((x) => x.key === row.key);
+    const source = validSources.find((x) => x.key === row.key);
     const parent = source && d.log.find((r) => r.id === source.originId);
     if (
       !parent ||
@@ -203,7 +211,6 @@ function validDocument() {
     if (one('invoice') && (left !== source.q || row.q !== left))
       return warnEntry(source.ref + ' has already been invoiced or changed. Refresh the pending list.');
     if (row.q > left) return warnEntry(quantityIssue(source, left));
-    if (one('delivery') && !(row.kg > 0)) return warnEntry('Enter the weight for each delivery.');
   }
   if (one('invoice')) {
     const ids = new Set(picked.map((x) => x.originId));

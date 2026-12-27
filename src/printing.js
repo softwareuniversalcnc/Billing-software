@@ -69,7 +69,9 @@ function paper(r, saved) {
           esc(
             out
               ? d.items.find((m) => m[0] === x.item)?.[6] || '—'
-              : lab
+              : x.customerOrder
+                ? [x.customerOrder, x.customerRef].filter(Boolean).join(' · ')
+                : lab
                 ? x.job
                 : sale
                   ? x.ref || '—'
@@ -77,7 +79,7 @@ function paper(r, saved) {
           ) +
           (sale && x.ref ? '<br>' + date(x.date) : '') +
           '</td><td>' +
-          esc(x.item) +
+          (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) +
           (lab ? '<br><b>' + esc(documentNumber(x.ref)) + '</b><br>' + date(x.date) : '') +
           '</td><td>' +
           esc(x.hsn || '—') +
@@ -87,7 +89,6 @@ function paper(r, saved) {
           x.q +
           ' ' +
           esc(x.u) +
-          (dc && x.movement !== 'UNUSED_MATERIAL' ? '<br>' + x.kg + ' kg' : '') +
           '</td><td>' +
           (out || bill || dc ? fmt(x.r) : '—') +
           '</td><td>' +
@@ -161,7 +162,7 @@ function paper(r, saved) {
         '</colgroup><thead><tr>' +
         [
           'S.No',
-          out ? 'Item code' : sale ? 'PO & Date' : lab ? 'Reference No.' : 'Job / Material',
+          out ? 'Item code' : sale ? 'PO & Date' : lab ? 'Order / Ref.' : 'Job / Material',
           'Description of Goods',
           'HSN / SAC',
           'Process',

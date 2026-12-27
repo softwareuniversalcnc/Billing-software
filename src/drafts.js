@@ -4,7 +4,7 @@
   const fields = 'input[id]:not([role=combobox]),select[id],textarea[id]';
   const value = (el) => el.type === 'checkbox' ? el.checked : el.value;
   const rowFields = (box) => [...box.querySelectorAll(fields)].map(value);
-  const linkedId = /^(b|w|dc|c|a)(\d+)$/;
+  const linkedId = /^(b|labour|dc|c|a)(\d+)$/;
   let review = false;
   let draftId = uid();
   function notice(text, warning = false) {
@@ -29,12 +29,13 @@
       if (el.dataset.fixed) fixed.push(el.id);
     }
     return {
-        revision, values, fixed, lines, review, draftId,
+        revision, values, fixed, lines, review, draftId, jobLine,
         masterName: edit >= 0 ? d[k][edit][0] : null,
         order: d.log[updating]?.id,
-        source: sel?.key,
+        originalJob: one('jobs') && updating >= 0 ? d.log[updating] : undefined,
+        staleJob,
         keys: src.map(x => x.key),
-        added: one('sales') ? src.filter((x,i) => $('#b' + i)?.dataset.added).map(x => x.key) : undefined,
+        added: rowEntry ? src.filter((x,i) => $('#b' + i)?.dataset.added).map(x => x.key) : undefined,
         groups: [...new Set(src.map(x => x.originId))],
         extra: all('.extra').map(rowFields),
         materials: $('#materials') ? all('.materialRow').map(rowFields) : null,
@@ -78,6 +79,10 @@
       if (saved.order) {
         updating = d.log.findIndex(r => r.id === saved.order && r.k === k);
         if (updating < 0) throw Error();
+        if (one('jobs') && (saved.staleJob || (saved.originalJob && saved.revision !== revision &&
+            JSON.stringify(saved.originalJob) !== JSON.stringify(d.log[updating])))) {
+          staleJob = true;
+        }
       }
       if ($('#side')) {
         assign($('#side'), values.side);
@@ -85,7 +90,8 @@
       }
       assign($('#who'), values.who);
       if (!val('who') && !one('store')) throw Error();
-      lines = saved.lines;
+      jobLine = saved.jobLine || 0;
+      lines = one('incoming') ? [] : saved.lines;
       refresh();
       if (saved.materials) {
         $('#withoutJob').click();
@@ -97,19 +103,24 @@
       all('.materialRow,.extra').forEach((box,i) => {
         box.querySelectorAll(fields).forEach((el,j) => assign(el, rows[i][j]));
       });
-      if (saved.source && $('#source')) {
-        const i = src.findIndex(x => x.key === saved.source);
-        if (i < 0) review = true;
-        else {
-          $('#source').selectedIndex = i;
-          entry();
+      if (one('incoming') && !saved.added) {
+        // Migrate the earlier supplier receipt form by source ID.
+        saved.added = saved.lines.map(x => x.key);
+        for (const x of [...saved.lines, ...(saved.source ? [{key:saved.source,q:values.q,r:values.rate}] : [])]) {
+          let index = saved.keys.indexOf(x.key);
+          if (index < 0) index = saved.keys.push(x.key)-1;
+          values['b'+index] = String(x.q ?? '');
+          values['labour'+index] = String(x.r ?? '');
         }
+        delete values.q;
+        delete values.rate;
       }
     }
     // Row positions can change after a save on another device.
     const groups = [...new Set(src.map(x => x.originId))];
     const positions = new Map(src.map((x,i) => [x.key,i]));
     for (const [id,v] of Object.entries(values)) {
+      if (one('delivery') && /^w\d+$/.test(id)) continue;
       const match = linkedId.exec(id);
       let name = id;
       if (match) {
@@ -122,7 +133,7 @@
       const el = document.getElementById(name);
       if (!el?.closest('main form')) { review = true; continue; }
       assign(el,v);
-      if (one('sales') && match?.[1] === 'b') {
+      if (rowEntry && match?.[1] === 'b') {
         // Older drafts included every nonzero quantity automatically.
         if (saved.added ? saved.added.includes(saved.keys[match[2]]) : +v > 0) el.dataset.added = 'yes';
         else delete el.dataset.added;
@@ -167,6 +178,6 @@
     const action = button.dataset.action || '';
     if (/^(manualLine|remove-extra|addLine|remove-line|toggleRow|toggleAmounts|resetAmounts|editOrder)/.test(action)
       || ['withoutJob','moreMaterial','resumeJob'].includes(button.id)
-      || button.closest('.materialRow,.pendingChoices')) store();
+      || button.closest('.materialRow')) store();
   });
 })();

@@ -45,7 +45,7 @@ function mountDashboard(signal) {
       return [['sales','invoice'],['purchase']].map(kinds=>sum(rows.filter(x=>kinds.includes(x.k)),x=>x.total));
     });
     const balance=k=>sum(d.sources.filter(x=>x.k===k),x=>x.q-(d.used[x.key]||0));
-    const pending=k=>d.sources.filter(x=>x.k===k&&x.q-(d.used[x.key]||0)>0.00001&&(k!=='returns'||x.ref.endsWith('Scrap')));
+    const pending=k=>materialBook(d).sources.filter(x=>x.k===k&&x.q>(d.used[x.key]||0));
     const count=k=>new Set(pending(k).map(x=>x.originId)).size;
     const dues=sum(pending('invoice'),x=>(x.q-(d.used[x.key]||0))*x.r);
     const cards=[
@@ -59,7 +59,7 @@ function mountDashboard(signal) {
       ['Job orders','delivery','jobs','reports','jobs'],
       ['Unbilled DCs','invoice','invoice','invoice'],
       ['Supplier DCs','incoming','truck','reports','supplier'],
-      ['Scrap returns','returns','return','returns']
+      ['Material & scrap','returns','return','returns']
     ];
     const shortcuts=[['sales','Sales bill','receipt'],['jobs','Job order','jobs'],['delivery','Delivery challan','truck'],['invoice','Invoice against DC','invoice'],['collection','Collection','receive'],['payment','Payment','send']];
     const drafts=Object.entries(paths).flatMap(([key,path]) => {

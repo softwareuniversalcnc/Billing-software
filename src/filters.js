@@ -189,6 +189,7 @@
     close();
   }
   // Keep underlying data and row indexes intact while filtering.
+  const pendingRanges = new Map();
   function toolbar(anchor, rows, config) {
     if (!anchor || anchor.dataset.filters) return;
     anchor.dataset.filters = '1';
@@ -200,6 +201,10 @@
       config.name +
       '</strong>' +
       searchBox(config.name, config.placeholder) +
+      '</div><div class=filterDates>' +
+      ['From','To'].map(label => '<label><strong>' +
+        (config.usage ? 'Used ' + label.toLowerCase() : label) +
+        '</strong><input type=date form="filterOnly"></label>').join('') +
       '</div>' +
       fields
         .map(
@@ -222,11 +227,20 @@
       selects = [...box.querySelectorAll('select')],
       clear = box.querySelector('.findBox button'),
       reset = box.querySelector('.filterStatus button');
+    const [from,to] = box.querySelectorAll('input[type=date]');
+    if (config.party && pendingRanges.has(config.party))
+      [from.value,to.value] = pendingRanges.get(config.party);
     const update = () => {
+      const start = from.value, end = to.value;
+      if (config.party) pendingRanges.set(config.party,[start,end]);
+      const invalid = start && end && start > end;
+      to.setAttribute('aria-invalid',String(!!invalid));
       let count = 0,
         hidden = 0;
       rows.forEach((r) => {
         const visible =
+          ((!start && !end) || (r.dates || [r.x.date || r.x.f?.date]).some(date =>
+            date && (!start || date >= start) && (!end || date <= end))) &&
           matches(r.text, search.value) &&
           selects.every((s, i) => !s.value || s.value === String(fields[i][1](r)));
         r.el.hidden = !visible;
@@ -239,9 +253,9 @@
           hidden++;
       });
       clear.hidden = !search.value;
-      reset.disabled = !search.value && !selects.some((s) => s.value);
+      reset.disabled = !start && !end && !search.value && !selects.some((s) => s.value);
       box.querySelector('.filterStatus small').textContent =
-        (count ? count + ' of ' + rows.length + ' shown' : 'No matches. Try clearing the filters.') +
+        invalid ? 'Choose a To date on or after From.' : (count ? count + ' of ' + rows.length + ' shown' : 'No matches. Try clearing the filters.') +
         (hidden ? ' · ' + hidden + ' selected but hidden' : '');
     };
     box.oninput = (e) => {
@@ -264,6 +278,7 @@
       if (['Process', 'Item', 'Document', 'Area / address'].includes(select.getAttribute('aria-label')))
         attach(select);
     reset.onclick = () => {
+      from.value = to.value = '';
       search.value = '';
       selects.forEach((s) => {
         s.value = '';
@@ -281,7 +296,21 @@
       .map((el, i) => ({ el, data: d[k][i], text: d[k][i].join(' ') + ' ' + el.textContent }));
     const items = one('items'),
       process = one('process');
+    const usage = new Map(rows.map(row => [row.data[0],row.dates = []]));
+    for (const {k:kind,f,picked} of d.log) {
+      if (items || process) {
+        for (const line of picked) {
+          usage.get(process ? line.process : line.item)?.push(f.date);
+          if (items) usage.get(line.finished)?.push(f.date);
+        }
+      } else {
+        const supplier = ['out','incoming','payment','purchase'].includes(kind) ||
+          (kind === 'opening' && f.side?.includes('Cr'));
+        if (kind !== 'store' && one('suppliers') === supplier) usage.get(f.who)?.push(f.date);
+      }
+    }
     toolbar(a, rows, {
+      usage: true,
       name: 'Search ' + title.toLowerCase(),
       placeholder: items
         ? 'Name, item code or HSN'
@@ -303,7 +332,7 @@
   }
   function pending() {
     const body = $('#body>section');
-    if (!body || body.dataset.ready || !src.length || !(flow || cash || one('incoming'))) return;
+    if (!body || body.dataset.ready || !src.length || !(flow || cash)) return;
     body.dataset.ready = 'yes';
     const inv = one('invoice'),
       incoming = one('incoming');
@@ -312,50 +341,8 @@
       : src.map((x) => [x]);
     const els = inv
       ? [...body.querySelectorAll('.dc')]
-      : incoming
-        ? []
-        : [...body.querySelectorAll('tr')].slice(1);
-    let anchor = inv ? els[0] : body.querySelector('.scroll');
-    if (incoming) {
-      const select = $('#source');
-      select.closest('.grid').hidden = true;
-      anchor = document.createElement('div');
-      anchor.className = 'pendingChoices';
-      body.querySelector('#entry').before(anchor);
-      entries.forEach(([x], i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.innerHTML =
-          '<span><strong>' +
-          esc(x.ref) +
-          ' · ' +
-          esc(x.item) +
-          '</strong><small>' +
-          esc(x.process) +
-          ' · ' +
-          esc(x.date) +
-          '</small></span><b>' +
-          x.left +
-          ' ' +
-          esc(x.u) +
-          ' left</b>';
-        b.setAttribute('aria-pressed', select.selectedIndex === i);
-        b.onclick = () => {
-          if (select.selectedIndex === i && $('#q')) {
-            $('#q').focus();
-            return;
-          }
-          if (N('q') && !confirm('Switch DC and clear the unadded quantity?')) return;
-          select.selectedIndex = i;
-          entry();
-          els.forEach((e, j) => e.setAttribute('aria-pressed', j === i));
-          body.querySelector('.filters').onchange();
-          if (innerWidth <= 700) $('#entry').scrollIntoView({ block: 'start' });
-        };
-        anchor.append(b);
-        els.push(b);
-      });
-    }
+      : [...body.querySelectorAll('tr')].slice(1);
+    const anchor = inv ? els[0] : body.querySelector('.scroll');
     const rows = entries.map((list, i) => ({
       el: els[i],
       x: list[0],
@@ -366,6 +353,8 @@
             x.origin,
             x.job,
             x.jobOrderNumber,
+            x.customerOrder,
+            x.customerRef,
             x.item,
             x.process,
             x.date,
@@ -378,13 +367,14 @@
     const label = one('sales')
       ? 'purchase orders'
       : incoming
-        ? 'supplier DCs'
+        ? 'supplier DCs out'
         : inv
           ? 'delivery challans'
           : cash
             ? 'bills'
             : 'job orders';
     toolbar(anchor, rows, {
+      party: $('#who')?.value,
       name: 'Search ' + label,
       placeholder: cash
         ? 'Bill number or document'
@@ -399,10 +389,10 @@
         cash
           ? ['Document', (r) => r.x.ref]
           : inv
-            ? ['DC date', (r) => r.x.date]
+            ? null
             : ['Process', (r) => r.x.process],
         one('returns')
-          ? ['Return type', (r) => (r.x.ref.includes('Scrap') ? 'Scrap' : 'Material')]
+          ? ['Return type', (r) => (r.x.unmachined ? 'Unmachined material' : 'Scrap')]
           : !cash && !inv
             ? ['Item', (r) => r.x.item]
             : null,
