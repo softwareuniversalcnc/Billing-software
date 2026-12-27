@@ -153,9 +153,9 @@
   function changed(e) {
     if (e.target.closest('main form') && e.target.matches(fields) && !e.target.closest('.filters')) store();
   }
-  document.addEventListener('input', changed);
-  document.addEventListener('change', changed);
-  document.addEventListener('click', e => {
+  listen(document, 'input', changed);
+  listen(document, 'change', changed);
+  listen(document, 'click', e => {
     const button = e.target.closest('button');
     if (!button) return;
     const action = button.dataset.action || '';

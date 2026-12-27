@@ -6,6 +6,12 @@ const policy = fs
   .readFileSync(path.join(root, 'netlify.toml'), 'utf8')
   .match(/Content-Security-Policy = "(.+)"/)[1];
 module.exports = async (page) => {
+  // Keep the existing browser assertions scoped to the currently mounted screen.
+  await page.addInitScript(() => {
+    for (const key of ['d','src','picked','party','total','revision','types','mode','model','excel','signOut']) {
+      Object.defineProperty(window, key, { configurable: true, get: () => activeScreen.state[key] });
+    }
+  });
   let revision = 1;
   const data = Function(
     fs.readFileSync(path.join(root, 'mockups/example.js'), 'utf8') + ';return sampleRecords()',

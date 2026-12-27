@@ -10,6 +10,7 @@ test('only production routes and public assets are published', async () => {
     'index.html',
     'session.js',
     'application.css',
+    'application.js',
     'styles.css',
     'vendor',
     ...screens.map((s) => s.path),
@@ -20,8 +21,8 @@ test('only production routes and public assets are published', async () => {
   assert.match(session, /api\/session/);
   assert.doesNotMatch(session, /SCREEN_PATHS/);
   for (const { path } of screens) {
-    assert.deepEqual((await readdir('dist/' + path)).sort(), ['index.html', 'screen.js']);
-    const code = await readFile('dist/' + path + '/screen.js', 'utf8');
+    assert.deepEqual((await readdir('dist/' + path)).sort(), ['index.html']);
+    const code = await readFile('dist/application.js', 'utf8');
     assert.doesNotMatch(
       code,
       /sampleBook|sampleMode|mockups|localStorage|sessionStorage|TURSO_|Kaveri Engineering|Vega Motors|practice=|Demo copy/i,

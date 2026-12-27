@@ -134,7 +134,12 @@ const { chromium } = require('playwright'),
       await fill('q', 100);
       await click('#entry button.link');
       await save('SO-0002', 10000);
-      await go('sales');
+      if (production) {
+        step = 'sales';
+        await click('dialog button:has-text("Create sales bill")');
+        assert.equal(await p.inputValue('#who'), c);
+        assert((await p.innerText('#body')).includes('VX-90'));
+      } else await go('sales');
       await pick('who', c);
       await fill('b0', 20);
       await fill('b0', 40);

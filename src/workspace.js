@@ -32,7 +32,7 @@ const icon = (n) =>
   ][n] || '') +
   '"/></svg>';
 function go(key) {
-  location.href = route(key);
+  navigateTo(route(key));
 }
 function link(j, t = P[j][1]) {
   return '<a href="' + route(P[j][0]) + '" class="' + (j == idx ? 'on' : '') + '">' + t + '</a>';

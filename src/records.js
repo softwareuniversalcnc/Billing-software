@@ -1,5 +1,8 @@
-let { data: d, revision } = window.billingState;
-let snapshot = structuredClone(d);
+function listen(node, type, handler, capture = false) {
+  node.addEventListener(type, handler, { capture, signal });
+}
+let { data: snapshot, revision } = window.billingState;
+let d = structuredClone(snapshot);
 let saving = false;
 function needsSetup() {
   const parties = supplier ? 'suppliers' : 'customers';
@@ -34,7 +37,7 @@ function needsSetup() {
     ' →</a></section>';
   return true;
 }
-window.addEventListener('pageshow', (event) => {
+listen(window, 'pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 async function persist() {
@@ -88,6 +91,7 @@ async function persist() {
     window.clearEntryDraft?.();
     revision = result.revision;
     snapshot = structuredClone(d);
+    window.billingState = { data: snapshot, revision };
     return true;
   } catch {
     d = structuredClone(snapshot);
@@ -123,5 +127,8 @@ async function fetchLatestWorkspace() {
   if (!Number.isSafeInteger(latest.revision) || latest.revision < revision ||
       !latest.data?.used || !['sources','log','items','customers','suppliers','process']
         .every(key => Array.isArray(latest.data[key]))) throw Error();
+  if (signal.aborted) return null;
+  window.lastRead = Date.now();
+  window.billingState = latest;
   return latest;
 }

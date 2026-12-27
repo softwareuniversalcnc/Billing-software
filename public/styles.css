@@ -87,3 +87,25 @@ button:disabled {
 [role='status']:not(:empty) {
   margin-top: 16px;
 }
+.loadTrack {
+  display: none;
+  height: 4px;
+  background: #def4ef;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.loading .loadTrack { display: block; }
+.loadTrack::after {
+  content: '';
+  display: block;
+  width: 36%;
+  height: 100%;
+  background: #008471;
+  border-radius: inherit;
+  animation: loadingSlide 1.2s ease-in-out infinite alternate;
+}
+@keyframes loadingSlide { to { transform: translateX(178%); } }
+@media (prefers-reduced-motion: reduce) {
+  .loadTrack::after { animation: none; width: 100%; }
+}

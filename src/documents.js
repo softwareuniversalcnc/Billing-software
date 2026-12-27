@@ -248,9 +248,9 @@ async function refreshPendingList() {
         delete draft.values.rate;
       }
     }
-    d = next;
+    snapshot = next;
+    d = structuredClone(snapshot);
     revision = latest.revision;
-    snapshot = structuredClone(d);
     draft.revision = revision;
     window.pendingDraft.restore(draft, true);
     if (hasDraft) window.pendingDraft.store();

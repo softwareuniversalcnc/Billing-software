@@ -93,7 +93,7 @@ function inputIssue(el) {
     return 'Enter a whole number of pieces.';
   return '';
 }
-document.addEventListener(
+listen(document,
   'input',
   (event) => {
     const el = event.target;
@@ -107,7 +107,7 @@ document.addEventListener(
   },
   true,
 );
-document.addEventListener(
+listen(document,
   'invalid',
   (event) => {
     const el = event.target;

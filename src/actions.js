@@ -1,19 +1,19 @@
-document.addEventListener(
+listen(document,
   'input',
   (e) => {
     if (e.target.hasAttribute('data-tax-field')) taxEdit(e.target);
   },
   true,
 );
-document.addEventListener('focusin', (e) => {
+listen(document, 'focusin', (e) => {
   if (e.target.hasAttribute('data-select')) e.target.select();
 });
-document.addEventListener('change', (e) => {
+listen(document, 'change', (e) => {
   const el = e.target;
   if (el.id === 'mobile') go(el.value);
   if (el.hasAttribute('data-dc')) toggleDC(Number(el.dataset.dc), el.checked);
 });
-document.addEventListener('click', (e) => {
+listen(document, 'click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled || e.defaultPrevented) return;
   const action = el.dataset.action;

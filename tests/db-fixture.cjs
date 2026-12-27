@@ -24,6 +24,7 @@ module.exports = async (data, page) => {
   assert.equal((await call('workspace')).status, 401);
   cookie = '__Host-ua_session=' + '0'.repeat(64);
   assert.equal((await call('workspace')).status, 401);
+  assert.equal((await call('workspace?since=0')).status, 401);
   cookie = '';
   assert.equal(
     (await call('session', 'POST', JSON.stringify({ username: 'admin', password: 'wrong' }))).status,
@@ -33,6 +34,8 @@ module.exports = async (data, page) => {
   assert.equal(login.status, 200);
   cookie = login.headers.get('set-cookie').split(';')[0];
   assert.equal((await (await call('workspace')).json()).revision, 0);
+  assert.deepEqual(await (await call('workspace?since=0')).json(), { unchanged: true, revision: 0 });
+  assert.ok((await (await call('workspace?since=1')).json()).data);
   const commands = [];
   const add = (sql, ...args) => commands.push({ sql, args });
   const ids = new Map();

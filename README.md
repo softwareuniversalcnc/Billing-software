@@ -18,7 +18,7 @@ Use only the Universal CNC production site. In the production deploy context, se
 
 Keep secrets out of Git, static files and preview contexts. Netlify site protection is separate from app sign-in. The first session request creates the schema transactionally. Sign-in establishes a seven-day HttpOnly cookie. Changing the password and redeploying invalidates previous sessions.
 
-The billing function serves /api/session and /api/workspace. Saves check the workspace revision, document series and linked balances within one write transaction. Stale saves receive HTTP 409. Reload to see changes made on another device. Each page currently loads the complete workspace, so review payload size and plan pagination as history grows.
+The billing function serves /api/session and /api/workspace. Saves check the workspace revision, document series and linked balances within one write transaction. Stale saves receive HTTP 409. Direct visits load the authenticated workspace. Switching menus reuses the in-memory records immediately and checks the revision in the background. A changed revision fetches the latest workspace. An active draft stays in place until the user reviews the changes. Pending lists and reports also have manual refresh buttons.
 
 Run `npm run test:db` with Chrome installed to test the handlers and screens using isolated local libSQL files. No production credentials are required. Before entering real data verify sign-in, save company details, confirm those details on another device, then sign out. Arrange independent backups and test restoration before relying on the database for long-term retention.
 

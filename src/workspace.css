@@ -432,3 +432,21 @@ body[inert] {
 }
 .pendingRefresh button { color: #006757; min-height: 44px; }
 .pendingRefresh small { overflow-wrap: anywhere; flex: 1 1 130px; }
+@media screen {
+  body.syncing::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 32%;
+    height: 3px;
+    z-index: 1200;
+    pointer-events: none;
+    background: #62e2c4;
+    animation: syncSlide 1s ease-in-out infinite alternate;
+  }
+  @keyframes syncSlide { to { transform: translateX(212%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.syncing::after { animation: none; width: 100%; }
+}

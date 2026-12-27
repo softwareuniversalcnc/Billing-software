@@ -2,7 +2,7 @@ const form = document.querySelector('form');
 const message = document.querySelector('[role=status]');
 const retry = document.querySelector('#retry');
 const routes = new Set(SCREEN_PATHS);
-const target = location.pathname.split('/')[1];
+let target = location.pathname.split('/')[1];
 retry.onclick = () => location.reload();
 
 const onScreen = routes.has(target);
@@ -27,7 +27,7 @@ function loadScript(path) {
   });
 }
 if (onScreen) {
-  for (const href of ['/application.css', '/' + target + '/screen.js']) {
+  for (const href of ['/application.css', '/application.js']) {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = href.endsWith('.css') ? 'style' : 'script';
@@ -38,6 +38,7 @@ if (onScreen) {
 async function connect(credentials) {
   const button = form.querySelector('button');
   button.disabled = true;
+  document.body.classList.add('loading');
   try {
     const direct = onScreen && !credentials;
     const response = await fetch(direct ? '/api/workspace' : '/api/session', {
@@ -86,20 +87,22 @@ async function connect(credentials) {
     )
       throw Error();
     window.billingState = { data, revision };
+    window.lastRead = Date.now();
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = '/application.css';
-    const vendors = [];
-    if (target === 'reports') vendors.push('vendor/jszip.min');
-    await Promise.all([...vendors.map(loadScript), new Promise((resolve, reject) => {
-      css.onload = resolve;
-      css.onerror = reject;
-      document.head.append(css);
-    })]);
+    css.media = 'print';
+    await Promise.all([
+      loadScript('application'),
+      new Promise((resolve, reject) => {
+        css.onload = resolve;
+        css.onerror = reject;
+        document.head.append(css);
+      }),
+    ]);
+    css.media = 'all';
     document.querySelector('link[href="/styles.css"]').remove();
-    document.body.innerHTML =
-      '<header></header><div id="layout"><aside></aside><main></main></div><dialog></dialog>';
-    await loadScript(target + '/screen');
+    showScreen(false);
   } catch {
     if (!message.isConnected) {
       document.body.textContent = 'The billing screen could not load. Refresh to try again.';
@@ -110,6 +113,7 @@ async function connect(credentials) {
       'Billing is unavailable. Check your connection or ask the administrator to check the server setup.';
     retry.hidden = false;
   } finally {
+    document.body.classList.remove('loading');
     button.disabled = false;
   }
 }

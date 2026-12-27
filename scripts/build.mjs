@@ -19,29 +19,27 @@ write(
   'dist/application.css',
   combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits'], 'css'),
 );
-for (const { key, path, title } of screens) {
+for (const { path, title } of screens) {
   const root = 'dist/' + path;
   mkdirSync(root);
   write(root + '/index.html', html.replace('· Billing', '· ' + title));
-  const js = [
-    'const k=' +
-      JSON.stringify(key) +
-      ',pages=' +
-      JSON.stringify(pages) +
-      ',route=key=>(' +
-      JSON.stringify(paths) +
-      ')[key]',
-    combine(['records', 'workspace', 'documents', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
-    key === 'reports' ? "document.body.classList.add('reporting')" : '',
-    key === 'settings'
-      ? source('settings.js')
-      : key === 'reports'
-        ? combine(['filters', 'reports'], 'js')
-        : "if(master&&!one('opening'))masters();else start()",
-    key === 'reports' ? '' : source('drafts.js'),
-    source('responsive.js'),
-    key === 'reports' || key === 'settings' ? '' : source('filters.js'),
-  ].join('\n;\n');
-  new Script(js, { filename: path });
-  write(root + '/screen.js', js);
 }
+const app = [
+  'const pages = ' + JSON.stringify(pages) + ', paths = ' + JSON.stringify(paths),
+  source('navigation.js'),
+  'function mountScreen(k, signal) {',
+  'const route = key => paths[key]',
+  combine(['records', 'workspace', 'documents', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
+  "if (k === 'reports') document.body.classList.add('reporting')",
+  'function setupFilters() {' + source('filters.js') + '\n}',
+  "if (k === 'reports') setupFilters()",
+  combine(['reports', 'settings'], 'js'),
+  "if (!one('settings','reports')) { if(master&&!one('opening')) masters(); else start() }",
+  "if (k !== 'reports') {" + source('drafts.js') + '\n}',
+  source('responsive.js'),
+  "if (!one('reports','settings')) setupFilters()",
+  source('screen-state.js'),
+  '}',
+].join('\n;\n');
+new Script(app, { filename: 'application.js' });
+write('dist/application.js', app);

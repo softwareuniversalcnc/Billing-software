@@ -27,7 +27,7 @@ const reply = (status, data = {}, cookie) =>
 export function createApi({ connect, password }) {
   let ready;
   return async function api(request, context = {}) {
-    const { pathname, origin } = new URL(request.url);
+    const { pathname, origin, searchParams } = new URL(request.url);
     const session = pathname === '/api/session';
     const method = request.method;
     if (!session && pathname !== '/api/workspace') return reply(404);
@@ -87,6 +87,15 @@ export function createApi({ connect, password }) {
       }
       if (!token) return reply(401);
       if (!session && method === 'GET') {
+        const since = searchParams.get('since');
+        if (since !== null) {
+          const state = await db.execute({
+            sql: 'SELECT revision FROM workspace WHERE id=1 AND EXISTS (SELECT 1 FROM sessions WHERE token_hash=? AND expires>?)',
+            args: [key(token), now],
+          });
+          if (!state.rows.length) return reply(401);
+          if (String(state.rows[0].revision) === since) return reply(200, { unchanged: true, revision: state.rows[0].revision });
+        }
         const workspace = await readWorkspace(db, key(token), now);
         return workspace ? reply(200, workspace) : reply(401);
       }

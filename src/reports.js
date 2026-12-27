@@ -11,14 +11,15 @@ const side = $('aside');
 let data = d,
   mode = 0,
   model;
-$('nav .on')?.classList.remove('on');
-$('nav a[href="/reports/"]').classList.add('on');
-side.innerHTML =
-  '<h4>Reports</h4>' +
-  types
-    .map(([key, name], i) => '<a href="#' + key + '">' + icon([4, 6, 5, 5, 3, 2, 0][i]) + name + '</a>')
-    .join('');
-document.body.classList.add('reporting');
+if (k === 'reports') {
+  $('nav .on')?.classList.remove('on');
+  $('nav a[href="/reports/"]').classList.add('on');
+  side.innerHTML =
+    '<h4>Reports</h4>' +
+    types
+      .map(([key, name], i) => '<a href="#' + key + '">' + icon([4, 6, 5, 5, 3, 2, 0][i]) + name + '</a>')
+      .join('');
+}
 const byName = (a, b) => String(a).localeCompare(String(b), 'en-IN', { numeric: true, sensitivity: 'base' });
 const sum = (rows, fn) => +rows.reduce((n, r) => n + Number(fn(r) || 0), 0).toFixed(4);
 const unique = (a) => [...new Set(a.filter(Boolean))].sort(byName);
@@ -606,6 +607,7 @@ function printReport() {
 }
 async function excel() {
   const { name, caption, headers, stats, rows } = model;
+  if (!window.JSZip) await loadScript('vendor/jszip.min');
   const zip = new JSZip(),
     ns = 'http://schemas.openxmlformats.org/',
     office = ns + 'officeDocument/2006/relationships',
@@ -763,8 +765,10 @@ async function excel() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-window.addEventListener('hashchange', boot);
-boot();
+if (k === 'reports') {
+  listen(window, 'hashchange', boot);
+  boot();
+}
 
 async function refreshReport() {
   const button = $('#refreshReport');

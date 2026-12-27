@@ -9,7 +9,7 @@
     );
   }
   fitPaper();
-  window.addEventListener('resize', fitPaper);
+  listen(window, 'resize', fitPaper);
   const glyphs = [
     'M4 5h16v15H4z M4 10h16 M9 5v15',
     'M5 3h14v18l-4-2-3 2-3-2-4 2z M9 9h6 M9 13h4',
@@ -50,8 +50,8 @@
   const syncPage = () =>
     (page.value = isSettings ? sections[settingsIndex()][0] : isReport ? types[mode][0] : k);
   syncPage();
-  window.addEventListener('hashchange', syncPage);
-  window.addEventListener('pageshow', syncPage);
+  listen(window, 'hashchange', syncPage);
+  listen(window, 'pageshow', syncPage);
   page.onchange = () => {
     const dest = page.value;
     if (isReport || isSettings) location.hash = dest;
@@ -144,7 +144,7 @@
     buttons.forEach((b, i) => b.setAttribute('aria-current', current === i ? 'step' : 'false'));
   }
   main.addEventListener('scroll', markSection, { passive: true });
-  window.addEventListener('resize', markSection);
+  listen(window, 'resize', markSection);
   function enhance(root) {
     root.querySelectorAll('label select').forEach(fitSelect);
     root.querySelectorAll('input[type=number]:not([inputmode])').forEach((x) => {
