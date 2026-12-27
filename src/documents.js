@@ -191,6 +191,12 @@ function draft() {
   return list;
 }
 
+function refreshButton(id, label) {
+  return '<button type="button" class="quietRefresh" id="' + id + '" aria-label="' + label +
+    '" title="' + label + '"><svg aria-hidden="true" viewBox="0 0 24 24">' +
+    '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Refresh</span></button>';
+}
+
 function addPendingRefresh() {
   const label = {
     sales: 'Refresh POs',
@@ -201,9 +207,13 @@ function addPendingRefresh() {
     collection: 'Refresh outstanding bills',
     payment: 'Refresh outstanding bills',
   }[k];
-  $('#body h2').insertAdjacentHTML('afterend',
-    '<div class="pendingRefresh"><button type="button" id="refreshPending">↻ ' + label +
-    '</button><small id="pendingStatus" role="status"></small></div>');
+  const heading = $('#body h2');
+  const group = document.createElement('div');
+  group.className = 'refreshHeading';
+  heading.before(group);
+  group.append(heading);
+  group.insertAdjacentHTML('beforeend', refreshButton('refreshPending', label));
+  group.insertAdjacentHTML('afterend', '<small id="pendingStatus" role="status"></small>');
   $('#refreshPending').onclick = refreshPendingList;
 }
 
@@ -212,13 +222,12 @@ async function refreshPendingList() {
   if (saving) return;
   const form = $('main form');
   const button = $('#refreshPending');
-  const label = button.textContent;
   const draft = window.pendingDraft.capture();
   const previous = new Map(src.map(x => [x.key, x]));
   const oldNumber = val('no');
   const hasDraft = !!$('.draftStatus');
   form.inert = true;
-  button.textContent = 'Refreshing…';
+  button.setAttribute('aria-busy', 'true');
   try {
     const latest = await fetchLatestWorkspace();
     if (!latest) return;
@@ -274,6 +283,6 @@ async function refreshPendingList() {
     $('#pendingStatus').textContent = 'Could not refresh. Check your connection and try again.';
   } finally {
     form.inert = false;
-    $('#refreshPending').textContent = label;
+    button.removeAttribute('aria-busy');
   }
 }

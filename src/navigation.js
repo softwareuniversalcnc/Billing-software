@@ -19,7 +19,7 @@ function showScreen(sync = true) {
   aside.scrollTop = scroll;
   const current = aside.querySelector('.on');
   if (current && current.offsetParent) current.scrollIntoView({ block: 'nearest' });
-  if (sync) activeScreen.sync();
+  if (sync && !document.hidden) activeScreen.sync();
 }
 function navigateTo(path) {
   if (activeScreen?.saving) return;
@@ -39,4 +39,17 @@ document.addEventListener('click', event => {
 });
 window.addEventListener('popstate', () => {
   if (location.pathname !== paths[activeScreen?.key]) showScreen();
+});
+
+// A tab switch and a mobile app switch both trigger visibilitychange.
+// Focus events also fire for dialogs and file pickers, so don't subscribe to both.
+let away = document.hidden;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    away = true;
+    activeScreen?.pause();
+  } else if (away) {
+    away = false;
+    activeScreen?.sync();
+  }
 });

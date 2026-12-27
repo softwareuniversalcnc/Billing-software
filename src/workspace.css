@@ -423,15 +423,39 @@ body[inert] {
   margin: 8px 0 14px;
 }
 .draftStatus.warning { color: #783b00; background: #fff0d7; }
-.pendingRefresh {
+.refreshHeading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
   align-items: center;
-  margin: 0 0 12px;
+  justify-content: space-between;
+  gap: 8px;
 }
-.pendingRefresh button { color: #006757; min-height: 44px; }
-.pendingRefresh small { overflow-wrap: anywhere; flex: 1 1 130px; }
+.refreshHeading > :first-child { min-width: 0; }
+.refreshHeading .quietRefresh {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #526b7e;
+  min-height: 36px;
+  flex: none;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.quietRefresh svg { width: 16px; height: 16px; }
+.refreshHeading .quietRefresh:is(:hover,:focus-visible,:active) {
+  background: #e5f5ef;
+  color: #006757;
+}
+.quietRefresh:focus-visible { outline: 2px solid #007664; }
+#pendingStatus:not(:empty) { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+@media (max-width: 700px), (pointer: coarse) {
+  .refreshHeading .quietRefresh { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quietRefresh[aria-busy] svg { animation: refreshing 1s linear infinite; }
+  @keyframes refreshing { to { transform: rotate(360deg); } }
+}
 @media screen {
   body.syncing::after {
     content: '';
