@@ -18,12 +18,18 @@ function printLines(r) {
     const id = lab ? x.jobOrderId || line?.originId : x.originId;
     const job = docs.get(id);
     const order = job?.k === 'jobs' ? job.f.order : x.customerOrder || line?.customerOrder;
-    const ref = job?.k === 'jobs' ? job.f.ref : x.customerRef || line?.customerRef;
-    const key = lab && id ? JSON.stringify([id, order, ref, x.item, x.process, x.hsn, x.u, x.r]) : i;
-    if (!groups.has(key)) groups.set(key,{...x,order,refNo:ref,q:0,dcNumbers:new Map()});
+    const customerRef = (job?.k === 'jobs' ? job.f.ref : x.customerRef || line?.customerRef)?.trim();
+    const ref = lab ? customerRef || order || line?.job || x.job : customerRef;
+    // A reference can span jobs. Keep the original DC lines intact in the ledger.
+    const key = lab && ref ? ref : i;
+    if (!groups.has(key)) groups.set(key,{...x,order,refNo:ref,q:0,dcNumbers:new Map(),charges:new Map()});
     const row = groups.get(key);
     row.q = +(row.q + x.q).toFixed(6);
     if (lab) {
+      const chargeKey = JSON.stringify([x.item,x.process,x.hsn,x.u,x.r]);
+      if (!row.charges.has(chargeKey)) row.charges.set(chargeKey,{...x,q:0});
+      const charge = row.charges.get(chargeKey);
+      charge.q = +(charge.q + x.q).toFixed(6);
       const code = origin?.f.no || x.origin || x.ref;
       const fy = origin?.fy || x.fy || (x.date && fiscalYear(x.date)) || '';
       if (!row.dcNumbers.has(fy)) row.dcNumbers.set(fy,new Set());
@@ -82,13 +88,13 @@ function paper(r, saved) {
     <div>${bill ? '<b><u>Bank details</u></b><br>' + ['Bank','Branch','Account No.','IFSC'].map((s,i)=>
       s+'　'+(co[i+4] || '—')).join('<br>') : '<b>Purpose of transport</b><br>'+purpose+'<br>No sale involved.'}</div></div>`;
   const reference = !out && !unused;
-  const columns = ['S.No', ...(reference ? [sale ? 'PO & Date' : 'Order / Ref.'] : []),
+  const columns = ['S.No', ...(reference ? [sale ? 'PO & Date' : lab ? 'Ref. No.' : 'Order / Ref.'] : []),
     lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC','Process','Qty',
     ...(returns ? ['Unit','Type'] : [bill ? 'Rate per unit' : 'Material rate','Amount (₹)'])];
   const lines = printLines(r);
   const rows = lines.flatMap((x,i) => {
     const [first,...continued] = dcLists(x.dcNumbers);
-    const ref = sale ? (x.ref ? esc(x.ref) + (x.date ? '<br>'+printDate(x.date) : '') : '—') :
+    const ref = lab ? esc(x.refNo || '—') : sale ? (x.ref ? esc(x.ref) + (x.date ? '<br>'+printDate(x.date) : '') : '—') :
       [x.order && 'Ord. No: '+esc(x.order), x.refNo && 'Ref. No: '+esc(x.refNo)].filter(Boolean).join('<br>') || '—';
     const unit = esc(x.u || '');
     const cells = [i+1,...(reference ? [ref] : []),esc(x.item)+(first ? '<br>'+first : ''),esc(x.hsn || '—'),
@@ -96,8 +102,19 @@ function paper(r, saved) {
       ...(returns ? [unit,x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
         [money(x.r).slice(1),money(x.r*x.q).slice(1)])];
     const render = values => '<tr>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+    if (lab && x.charges.size > 1) {
+      // Index each breakdown so a wrapped item name cannot misidentify its rate.
+      const charges = [...x.charges.values()];
+      const stacked = read => charges.map((c,n)=>'('+ (n+1) +') '+read(c)).join('<br>');
+      cells[2] = stacked(c=>esc(c.item)) + '<br>' + first;
+      cells[3] = stacked(c=>esc(c.hsn || '—'));
+      cells[4] = stacked(c=>esc(c.process));
+      cells[5] = stacked(c=>c.q+' '+esc(c.u));
+      cells[6] = stacked(c=>money(c.r).slice(1));
+      cells[7] = money(charges.reduce((sum,c)=>sum+c.q*c.r,0)).slice(1);
+    }
     return [render(cells),...continued.map(list => render([i+1,ref,
-      esc(x.item)+' (continued)<br>'+list,'','','','','']))];
+      'DCs (continued)<br>'+list,'','','','','']))];
   });
   const weight = q => +q.toFixed(6) + ' kg';
   const summary = returns ? ['Scrap','Material'].map((name,i) =>

@@ -18,8 +18,29 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
  assert.deepEqual(await p.locator('.metric strong').allInnerTexts(),['₹97,161','₹3,717','₹1,01,661','₹3,817']);
  assert.deepEqual(await fit(),[]);
  if(process.env.UPDATE_SCREENSHOTS && width!==393) await p.screenshot({path:__dirname+'/view-'+width+'.png'});
+ assert.equal(await p.locator('[data-print-sample]').count(),6);
+ for(const kind of ['sales','delivery','invoice','returns','out','payment']){
+   await click('[data-print-sample="'+kind+'"]');
+   if(kind==='payment'){
+     await p.waitForSelector('#printCheque:enabled');
+     console.log(width,'Cheque',await p.textContent('.chequeDigits'),await p.textContent('.chequeAmount'));
+     assert.equal(await p.textContent('.payee'),'Precision Tools');
+   }else{
+     await p.waitForSelector('.exportActions button:nth-child(2):enabled',{timeout:10000});
+     const sheet=await p.innerText('dialog .tradeSheet');
+     assert(sheet.includes('TN 37 AB 4281'));
+     if(kind==='invoice'){
+       assert(sheet.includes('REF-778') && sheet.includes('120 Nos'));
+       assert.equal(await p.locator('dialog .tradeSheet tbody tr:not(.space)').count(),1);
+       assert(sheet.replace(/\s+/g,'').includes('DC-0010,0011,0012,0013,0014,0015,0016,0017,0018,0019,0020,0021'));
+     }
+     if(kind==='sales')assert(sheet.includes('Indian Bank'));
+   }
+   await click('dialog[open] [data-action="dlg.close()"]');
+   await p.waitForSelector('.printSamples');
+ }
  await click('#showAll');
- assert.equal(await p.locator('button.record').count(),70);
+ assert.equal(await p.locator('button.record').count(),87);
  assert.deepEqual(await fit(),[]);
  if(width>700){
  await click('#phoneView');
@@ -28,6 +49,20 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
  await click('[data-size="384"]');
  await click('[aria-label="Close preview"]');
  }
+ await click('.quick [data-go=delivery]');
+ const job=ref=>p.locator('.jobBand').filter({hasText:ref});
+ await p.fill('input[aria-label="Search job orders"]','WO-304');
+ assert.equal(await p.locator('.jobAction:visible').count(),1);
+ await job('WO-304').locator('button').click();
+ assert.equal(await p.locator('#reviewLines h3').count(),2);
+ await click('#confirmJob');
+ await job('WO-304').getByText('Reopen JO').waitFor();
+ assert.match(await job('WO-303').innerText(),/Close JO/);
+ assert.match(await job('WO-305').innerText(),/Fully delivered/);
+ await job('WO-304').locator('button').click();
+ await click('#confirmJob');
+ await job('WO-304').getByText('Close JO').waitFor();
+ await back();
  await click('.metric.blue');
  assert.equal(await p.inputValue('#from'),'2026-12-01');
  assert((await p.innerText('#result')).includes('INV-0001'));

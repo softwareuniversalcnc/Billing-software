@@ -28,7 +28,8 @@ function examples(){
     book.log.push(pay,r);
   }
   // Include both ends of the March–June test range and the neighbouring days.
-  const dates=['02-28','03-01','03-19','04-12','06-05','06-06','08-20','11-14'];
+  const dates=['02-28','03-01','03-19','04-12','06-05','06-06','08-20','11-14','11-25','11-26','11-27'];
+  const billed=[];
   dates.forEach((day,i)=>{
     const date='2026-'+day, fy=day<'04-01'?'2025-26':'2026-27';
     function record(kind,prefix){
@@ -39,7 +40,7 @@ function examples(){
       r.fy=fy;
       r.f.no=prefix+'-'+String(last+1).padStart(4,'0');
       r.f.date=date;
-      if(i>=6 && kind!=='out'){
+      if((i===6 || i===7) && kind!=='out'){
         r.person=book.customers.find(c=>c[0]==='Vega Motors');
         r.f.who=r.person[0];
       }
@@ -54,13 +55,50 @@ function examples(){
     }
     const job=record('jobs','JO'), line=job.picked[0];
     job.f.order='WO-'+(301+i);
-    job.f.ref=i%2?'REF-'+(71+i):'';
+    job.f.ref=i>=8?'REF-778':i%2?'REF-'+(71+i):job.f.order;
+    // WO-305 is fully delivered but still awaits closure.
+    if(i===4){
+      Object.assign(line,{q:100,weight:40,raw:1800});
+      Object.assign(job.f,{q:'100',weight:'40',raw:'1800'});
+      job.total=job.sub=1800;
+    }
     const links={jobLine:0,customerOrder:job.f.order,customerRef:job.f.ref,
       job:job.f.ref||job.f.order,lc:line.r,process:line.process};
     const pieces=source(job,'delivery',{...links,ref:job.f.order,item:line.finished,
       q:line.q,r:line.raw/line.q,hsn:line.hsn});
     source(job,'returns',{...links,ref:job.f.order+' · Scrap',item:'Scrap',
       u:'Kg',q:line.scrap*line.q,r:0,hsn:'—'});
+    // A paid LC invoice combines four deliveries from each of three orders.
+    if(i>=8){
+      for(let n=0;n<4;n++){
+        const part=record('delivery','DC');
+        part.id+='-'+n;
+        delete part.f.w0;
+        part.f.b0='10';
+        part.picked=[{...pieces,left:pieces.q-10*n,q:10}];
+        part.sub=part.total=10*pieces.r;
+        const item=source(part,'invoice',{...links,item:pieces.item,q:10,r:line.r,hsn:line.hsn,
+          dcLine:0,jobOrderId:job.id,jobOrderLineKey:pieces.key,jobOrderNumber:job.f.no});
+        billed.push({...item,left:10});
+        book.used[item.key]=10;
+      }
+      book.used[pieces.key]=40;
+      if(i===10){
+        const inv=record('invoice','INV');
+        inv.picked=billed;
+        inv.sub=2160;inv.total=2548;
+        Object.assign(inv.tax,{taxable:2160,amounts:[194.4,194.4,0],inclusive:2548.8,round:-0.8});
+        Object.assign(inv.f,{taxable:'2160',tax0:'194.40',tax1:'194.40',rounding:'-0.80',netvalue:'2548'});
+        billed.forEach((_,j)=>inv.f['dc'+j]='on');
+        const due=source(inv,'collection',{item:inv.f.no,ref:inv.title,q:inv.total,r:1,u:'₹'});
+        const paid=record('collection','COL');
+        paid.f.method='Bank transfer';paid.f.a0=String(inv.total);paid.f.bank=date;
+        paid.sub=paid.total=inv.total;
+        paid.picked=[{...due,left:inv.total}];
+        book.used[due.key]=inv.total;
+      }
+      return;
+    }
     const dc=record('delivery','DC'), q=[80,120,150,200,100,250,175,125][i];
     delete dc.f.w0;
     dc.f.b0=String(q);
@@ -69,6 +107,16 @@ function examples(){
     book.used[pieces.key]=q;
     source(dc,'invoice',{...links,item:pieces.item,q,r:line.r,hsn:line.hsn,dcLine:0,
       jobOrderId:job.id,jobOrderLineKey:pieces.key,jobOrderNumber:job.f.no});
+    // WO-304 has two processes sharing a single job-level action.
+    if(i===3){
+      const second={...line,process:'Milling',q:250,weight:100,raw:4500};
+      job.picked.push(second);
+      job.total=job.sub+=second.q*second.r;
+      for(const first of book.sources.filter(x=>x.originId===job.id)){
+        book.sources.push({...first,key:first.key+'-second',jobLine:1,process:second.process,
+          q:first.k==='returns'?second.q*second.scrap:second.q});
+      }
+    }
     if(i===6) applyJobStatus(book,changeJobStatus(book,job.id,true));
     for(const buying of [false,true]){
       const r=buying?record('out','SDCOUT'):record('orders','SO');
@@ -84,9 +132,18 @@ function examples(){
         r:x.r,u:x.u,hsn:x.hsn,process:x.process});
     }
   });
+  book.co=['12, Industrial Estate, Coimbatore 641004, Tamil Nadu','+91 98XXX XXXXX',
+    'accounts@universal.example','33XXXXX1111X1XX','Indian Bank','Coimbatore','XXXX XXXX 4821','XXXX0000123'];
+  for(const r of book.log){
+    if(['sales','delivery','invoice','returns','out'].includes(r.k)) r.f.vehicle='TN 37 AB 4281';
+    if(r.k==='jobs' && r.f.order===r.f.no) r.f.order='WO/26/'+r.f.no.slice(-4);
+    if(r.k==='payment' && ['PAY-0001','PAY-0006'].includes(r.f.no)){
+      Object.assign(r.f,{method:'Cheque',cheque:r.f.no==='PAY-0001'?'001250':'001249'});
+    }
+  }
   return book;
 }
-const storageKey='ua.dashboard.preview.1';
+const storageKey='ua.dashboard.jobReview.2';
 const initial=()=>({data:examples(),revision:1,drafts:{}});
 let book;
 try {book=JSON.parse(sessionStorage.getItem(storageKey))} catch {}
@@ -170,6 +227,14 @@ function visit(key, opt={}, push=true){
 function launch(){
   document.addEventListener('click',e=>{
     const node=e.target.closest('[data-go],a[href^="/"]');if(!node)return;
+    if(node.dataset.printSample){
+      const sample=book.data.log.find(r=>r.id===node.dataset.id);
+      if(!sample)return;
+      visit(sample.k,{},false);
+      activeScreen.preview(sample);
+      document.querySelector('dialog').addEventListener('close',()=>visit('home',{},false),{once:true});
+      return;
+    }
     const key=node.dataset.go||routeKey(node.getAttribute('href'));
     if(!key)return;
     e.preventDefault();

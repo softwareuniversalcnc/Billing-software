@@ -49,7 +49,8 @@ async function run(browser, width) {
   assert.equal(await p.inputValue('#ref'), '');
   assert(await p.locator('#order').evaluate(el => el.required && !el.validity.valid));
   await fill('order', 'CUST-50');
-  assert.equal(await p.inputValue('#ref'), '');
+  assert.equal(await p.inputValue('#ref'), 'CUST-50');
+  assert(await p.locator('#ref').evaluate(el=>el.required));
   await reject('q', -1, /positive/);
   await fill('q', 1500);
   await fill('weight', 750);
@@ -145,7 +146,8 @@ async function run(browser, width) {
     await go('invoice');
     await history(inv.f.no, 'View');
     await p.waitForSelector('.sheet');
-    assert.match(await p.innerText('.sheet'),/Ord. No: PO-CHANGE\s+Ref. No: REF-CHANGE/);
+    assert.match(await p.innerText('.sheet'),/REF-CHANGE/);
+    assert.doesNotMatch(await p.innerText('.sheet'),/PO-CHANGE|Ord. No:/);
   }
   await go('sales');
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));

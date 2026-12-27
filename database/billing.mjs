@@ -281,7 +281,7 @@ async function documentChanges(tx, record, masters, prefs, commands) {
     for (const x of picked) check(x.weight > 0 && x.scrap * x.q < x.weight, 'Scrap per piece must be below raw weight per piece.');
     check(typeof f.order === 'string' && f.order.trim() && typeof (f.ref ?? '') === 'string', 'Enter the customer order number.');
     f.order = f.order.trim();
-    f.ref = (f.ref || '').trim();
+    f.ref = (f.ref || '').trim() || f.order;
   }
   if (prior && k === 'jobs' && prior.kind === 'jobs') {
     check(prior.fy === fy && r.fy === fy && f.no === JSON.parse(prior.header).f.no, 'Keep the original job number and financial year.');

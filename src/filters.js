@@ -237,6 +237,7 @@
       to.setAttribute('aria-invalid',String(!!invalid));
       let count = 0,
         hidden = 0;
+      for (const r of rows) if (r.band) r.band.hidden = true;
       rows.forEach((r) => {
         const visible =
           ((!start && !end) || (r.dates || [r.x.date || r.x.f?.date]).some(date =>
@@ -244,7 +245,7 @@
           matches(r.text, search.value) &&
           selects.every((s, i) => !s.value || s.value === String(fields[i][1](r)));
         r.el.hidden = !visible;
-        if (visible) count++;
+        if (visible) { count++; if (r.band) r.band.hidden = false; }
         else if (
           r.el.matches('[aria-pressed=true]') ||
           r.el.querySelector(':checked') ||
@@ -332,11 +333,12 @@
   }
   function pending() {
     const body = $('#body>section');
-    if (!body || body.dataset.ready || !src.length || !(flow || cash)) return;
+    const jobs = body?.querySelector('.jobTable')?.jobRows;
+    if (!body || body.dataset.ready || (!src.length && !jobs) || !(flow || cash)) return;
     body.dataset.ready = 'yes';
     const inv = one('invoice'),
       incoming = one('incoming');
-    const entries = inv
+    const entries = jobs ? jobs.map(r=>[r.x]) : inv
       ? [...new Set(src.map((x) => x.originId))].map((id) => src.filter((x) => x.originId === id))
       : src.map((x) => [x]);
     const els = inv
@@ -344,7 +346,8 @@
       : [...body.querySelectorAll('tr')].slice(1);
     const anchor = inv ? els[0] : body.querySelector('.scroll');
     const rows = entries.map((list, i) => ({
-      el: els[i],
+      el: jobs ? jobs[i].el : els[i],
+      band: jobs?.[i].band,
       x: list[0],
       text: list
         .map((x) =>
@@ -396,7 +399,8 @@
           : !cash && !inv
             ? ['Item', (r) => r.x.item]
             : null,
-        new Set(src.map((x) => x.fy)).size > 1 ? ['Financial year', (r) => r.x.fy] : null,
+        jobs ? ['Job status', (r) => r.x.status] : null,
+        new Set(rows.map(r => r.x.fy)).size > 1 ? ['Financial year', (r) => r.x.fy] : null,
       ],
     });
   }

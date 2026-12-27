@@ -345,7 +345,7 @@ function start() {
               field('po', 'Customer PO no.', '', '', 'required') +
               field('pod', 'PO date', today, 'date') +
               field('due', 'Delivery date', today, 'date'),
-            jobs: field('order', 'Customer order no. *', '', '', 'required') + field('ref', 'Customer reference no. (optional)'),
+            jobs: field('order', 'Customer order no. *', '', '', 'required') + field('ref', 'Customer reference no. *', '', '', 'required'),
             sales: field('vehicle', 'Through / vehicle no.', ''),
             delivery: field('vehicle', 'Vehicle no.'),
             incoming: field('dc', 'Supplier DC no.') + field('dcd', 'Supplier DC date', today, 'date'),
@@ -423,6 +423,14 @@ function start() {
     else lines = [];
     refresh();
   };
+  if (one('jobs')) {
+    const order = $('#order'), ref = $('#ref');
+    ref.insertAdjacentHTML('afterend','<small>Use the order number if there is no separate reference.</small>');
+    order.oninput = () => {
+      if (!ref.value.trim() || ref.value === order.dataset.previous) ref.value = order.value;
+      order.dataset.previous = order.value;
+    };
+  }
   $('form').onsubmit = save;
   $('form').oninput = calc;
   refresh();
@@ -450,7 +458,7 @@ function refresh() {
     .map((x) => ({ ...x, left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
     .filter((x) => x.left > 0 && !lines.some((y) => y.key == x.key));
   if (flow) {
-    billRows();
+    billRows(stock);
     $('form').className = 'billing';
   } else if (multi) {
     $('#body').innerHTML =
@@ -489,6 +497,10 @@ function refresh() {
     $('#body').innerHTML = card(2, one('jobs') ? 'Material & finished pieces' : 'Item details',
       '<div id=entry></div><div id=lines></div>');
     entry();
+  }
+  if (one('payment')) {
+    $('#method').closest('section').insertAdjacentHTML('beforeend',
+      '<p class="hint" id="chequeHelp">Save this payment to preview and print the cheque. To reprint, open Saved records and choose View cheque.</p>');
   }
   if (flow || cash) addPendingRefresh();
   if (!tax || !$('#taxPanel') || $('#taxPanel').dataset.party !== party) {
@@ -611,6 +623,12 @@ function calc() {
         : money(total)
       : '';
   }
+  if (one('payment')) {
+    const cheque = val('method') === 'Cheque';
+    $('#chequeHelp').hidden = !cheque;
+    $('#bank').closest('label').hidden = !cheque;
+    $('form footer .primary').textContent = cheque ? 'Save & preview cheque' : 'Save payment';
+  }
   if (!flow && !one('opening')) $('form footer .primary').disabled = !picked.length;
   if (tax) return;
   $('#amount').innerHTML =
@@ -670,6 +688,7 @@ async function save(e) {
   if (one('jobs')) {
     f.order = f.order.trim();
     f.ref = f.ref.trim();
+    if (!f.ref) return warnEntry('Enter the customer reference or use the order number.', $('#ref'));
     if (!f.order) return warnEntry('Enter the customer order number.');
     if (updating >= 0) {
       let plan;
@@ -774,7 +793,7 @@ function historyList() {
                   esc([r.f.order, r.f.ref].filter(Boolean).join(' · ')) + '</small>' : ''),
                 esc(r.f.who),
                 r.f.date,
-                btn('View', 'view:' + i + '', 'link') +
+                btn(one('payment') && r.f.method === 'Cheque' ? 'View cheque' : 'View', 'view:' + i + '', 'link') +
                   (one('orders','jobs') ? btn('Edit', 'editOrder(' + i + ')', 'link') : ''),
               ],
             ]
@@ -790,6 +809,10 @@ function editOrder(i) {
   updating = i;
   let r = d.log[i];
   for (let [key, v] of Object.entries(r.f)) if ($('#' + key)) $('#' + key).value = v;
+  if (one('jobs')) {
+    $('#ref').value ||= r.f.order;
+    $('#order').dataset.previous = r.f.order;
+  }
   syncNo();
   lines = structuredClone(r.picked);
   refresh();

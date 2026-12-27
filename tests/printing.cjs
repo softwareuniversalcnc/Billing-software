@@ -11,11 +11,11 @@ async function check(browser,width) {
   const go=await attach(p);
   await p.route('**/application.js',route=>route.fulfill({contentType:'application/javascript',
     body:fs.readFileSync('dist/application.js','utf8').replace('function preview(r, saved = false)', 'window.review = preview; function preview(r, saved = false)')}));
-  for (const kind of ['sales','delivery','invoice','returns','out','payment','long']){
-    await go(kind==='long'?'invoice':kind);
+  for (const kind of ['sales','delivery','invoice','returns','out','payment','long','grouped']){
+    await go(['grouped','long'].includes(kind)?'invoice':kind);
     await p.evaluate(kind=>{
-      const supplier=['out','payment'].includes(kind), bill=['sales','invoice','long'].includes(kind);
-      const r=structuredClone(d.log.find(x=>x.k===(kind==='long'?'invoice':kind)));
+      const supplier=['out','payment'].includes(kind), bill=['sales','invoice','long','grouped'].includes(kind);
+      const r=structuredClone(d.log.find(x=>x.k===(['grouped','long'].includes(kind)?'invoice':kind)));
       Object.assign(r.f,{vehicle:'TN 37 AB 4281',date:'2026-12-24',bank:'2027-01-05',method:'Cheque',cheque:'000071'});
       r.co=['12, Industrial Estate, Coimbatore 641004, Tamil Nadu','+91 98XXX XXXXX','accounts@universal.example','33XXXXX1111X1XX','Sample Bank','Coimbatore','XXXX XXXX 4821','XXXX0000123'];
       r.person=[r.f.who,supplier?'18, Workshop Road, Peelamedu, Coimbatore 641004':'24, Industrial Road, Ganapathy, Coimbatore 641006','33XXXXX0000X0XX'];
@@ -26,10 +26,14 @@ async function check(browser,width) {
         ref:i?'WO/782 · Unmachined':'WO/782 · Scrap',unmachined:!!i,hsn:i?'7326':'7204',process:'Turning',q:i?37.5:20,u:'kg',r:0}));
       if(kind==='invoice'||kind==='long'){
         r.picked=[7,4,6].flatMap(n=>r.picked.map((x,i)=>({...x,jobOrderId:'demo-'+i,origin:'DC-000'+n})));
-        if(kind==='long')r.picked=Array.from({length:26},(_,i)=>({...r.picked[0],jobOrderId:'long-'+i,customerOrder:'Customer-Order-ABCD-2026-INDEX-'+i,item:'Drive shaft · precision machined component '+i}));
+        if(kind==='long')r.picked=Array.from({length:26},(_,i)=>({...r.picked[0],jobOrderId:'long-'+i,customerRef:'JOB-'+i,customerOrder:'Customer-Order-ABCD-2026-INDEX-'+i,item:'Drive shaft · precision machined component '+i}));
       }
-      if(kind==='long')r.picked.push(...Array.from({length:95},(_,i)=>({...r.picked[0],jobOrderId:'many',
+      if(kind==='long')r.picked.push(...Array.from({length:95},(_,i)=>({...r.picked[0],jobOrderId:'many',customerRef:'Ref-95',
         origin:'DC-'+String(95-i).padStart(4,'0'),item:'Many DCs',q:1})));
+      if(kind==='grouped')r.picked=Array.from({length:12},(_,i)=>({
+        ...r.picked[0],jobOrderId:'job-'+Math.floor(i/4),customerOrder:'WO-'+Math.floor(i/4),
+        customerRef:'REF-778',origin:'DC-'+String(12-i).padStart(4,'0'),q:10
+      }));
       r.sub=r.total=r.picked.reduce((s,x)=>s+x.q*x.r,0);
       if(bill){
         const half=Math.round(r.sub*9)/100, gross=+(r.sub+2*half).toFixed(2);
@@ -59,6 +63,12 @@ async function check(browser,width) {
         assert.equal(await p.locator('dialog .tradeSheet tbody tr:not(.space)').count(),3);
         assert(t.includes('900 Nos'));
       }
+      if(kind==='grouped'){
+        assert.equal(await p.locator('dialog .tradeSheet tbody tr:not(.space)').count(),1);
+        assert(t.includes('REF-778') && t.includes('120 Nos') && t.includes('2,160.00'));
+        assert(!t.includes('WO-') && !t.includes('Ord. No:'));
+        assert(t.replace(/\s+/g,'').includes('DC-0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012'));
+      }
       if(kind==='sales')assert.match(t,/KC\/401-B\s+15\/12\/2026/);
       if(kind==='out')assert(!/Order \/ Ref|WO\/|Job ref/.test(t));
       if(kind==='returns')assert(t.includes('57.5 kg'));
@@ -78,6 +88,17 @@ async function check(browser,width) {
     }
     assert(await p.evaluate(()=>{const el=document.querySelector('dialog');return el.scrollWidth<=el.clientWidth+2}),kind+' overflow '+width);
     if(output&&width===1280)await p.pdf({path:output+'/'+kind+'.pdf',preferCSSPageSize:true,printBackground:true});
+    if(kind==='grouped'){
+      await p.evaluate(()=>{
+        const invoice=d.log.find(r=>r.k==='invoice');
+        window.review({...invoice,picked:[10,20].map((r,i)=>({item:'Sleeve',process:'Milling',q:10,r,u:'Nos',
+          origin:'DC-000'+(i+1),customerOrder:'A',customerRef:'X1',jobOrderId:'job-'+i})),sub:300,
+          total:354,tax:{rates:[9,9,0],amounts:[27,27,0],round:0,taxable:300}});
+      });
+      const mixed=p.locator('dialog .tradeSheet tbody tr:not(.space)');
+      assert.equal(await mixed.count(),1);
+      assert.match(await mixed.innerText(),/10.00[\s\S]+20.00[\s\S]+300.00/);
+    }
     console.log(width,kind,'passed');
   }
   await go('payment');

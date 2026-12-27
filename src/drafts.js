@@ -143,6 +143,10 @@
       if (el.hasAttribute('data-dc') && v) el.closest('section').style.background = '#edf9f4';
     }
     if (transaction) {
+      if (one('jobs')) {
+        $('#order').dataset.previous = val('order');
+        $('#ref').value ||= val('order');
+      }
       if ($('form details')) $('form details').open = saved.shipping;
       if (saved.editingAmounts && tax && !$('#taxPanel.editing')) toggleAmounts($('#taxPanel [data-action^=toggleAmounts]'));
       syncNo();

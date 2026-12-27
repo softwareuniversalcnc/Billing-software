@@ -55,6 +55,11 @@ function dashboard(){
   const shortcuts=[['sales','Sales bill','receipt'],['jobs','Job order','jobs'],['delivery','Delivery challan','truck'],['invoice','Invoice against DC','invoice'],['collection','Collection','receive'],['payment','Payment','send']];
   const drafts=Object.entries(book.drafts).filter(([k])=>titles[k]);
   const nav=phone=>navItems.map(([k,label,icon],i)=>'<button data-go="'+k+'" class="'+(!i?'active':'')+'">'+glyph(icon)+(phone?['Home','Entries','Masters','Reports','Settings'][i]:label)+'</button>').join('');
+  const printSamples=[
+    ['sales','INV-0001','Sales invoice'],['delivery','DC-0003','Delivery challan'],
+    ['invoice','INV-0009','Invoice against DC'],['returns','DC-0001','Material / scrap return'],
+    ['out','SDCOUT-0001','Supplier DC out'],['payment','PAY-0006','Indian Bank cheque']
+  ];
   const hour=new Date().getHours();
   const greeting=hour<12?'morning':hour<17?'afternoon':'evening';
   document.body.innerHTML=`
@@ -67,6 +72,10 @@ function dashboard(){
     </header>
     <div class="dashScroll"><main id="overview">
       <div class="welcome"><h1>Good ${greeting}${glyph('sun')}</h1><div>${glyph('calendar')}Thursday, 24 Dec 2026 <span>FY 2026–27</span></div></div>
+      <div class="printSamples"><h2>Print samples</h2><div>${printSamples.map(([kind,no,label])=>{
+        const r=d.log.find(x=>x.k===kind&&x.f.no===no&&x.fy==='2026-27');
+        return r?'<button data-print-sample="'+kind+'" data-go="'+kind+'" data-id="'+safe(r.id)+'"><span>'+label+'</span><small>'+no+'</small></button>':'';
+      }).join('')}</div></div>
       <div class="summaryGrid">${cards.map(([label,n,icon,color,attrs])=>`
         <button class="metric ${color}" data-go="reports" ${attrs}>
           <span class="metricIcon">${glyph(icon)}</span><span class="metricText"><span>${label}</span><strong>${rupees(n)}</strong></span>${glyph('next')}

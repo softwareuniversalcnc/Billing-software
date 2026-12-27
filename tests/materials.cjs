@@ -44,8 +44,8 @@ async function test(browser,width) {
     }
     const status=async close=>{
       await go('delivery');
-      await p.click('#manageJobs');
-      await p.selectOption('#reviewJob',{index:0});
+      await p.locator('.jobBand').filter({hasText:'TEST-2000'}).locator('button').click();
+      assert.equal(await p.locator('#reviewJob').count(),0);
       assert.match(await p.innerText('#reviewLines'),/37.5 kg/);
       assert.match(await p.innerText('#reviewLines'),/387.5 kg/);
       assert(await p.locator('#reviewLines').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -71,8 +71,7 @@ async function test(browser,width) {
     assert.equal(await index('raw'),-1);
     await go('delivery');
     assert.equal(await index(),-1);
-    await p.click('#manageJobs');
-    await p.selectOption('#reviewJob',{index:0});
+    await p.locator('.jobBand').filter({hasText:'TEST-2000'}).locator('button').click();
     assert(await p.isDisabled('#confirmJob'));
     await go('invoice');
     const refs=await p.evaluate(()=>[...new Set(src.map(s=>s.originId))]);

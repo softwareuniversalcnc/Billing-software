@@ -193,3 +193,8 @@ body.dashboard {
   .quick button {justify-content:center}
   .quick button span {text-wrap:balance}
 }
+.printSamples>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-top:10px}
+.dashboard .printSamples button {display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;padding:13px;background:white;border:1px solid var(--stroke);border-radius:12px;font-size:14px}
+.dashboard .printSamples button:hover {background:#eefbf8;border-color:var(--mint)}
+.printSamples small {color:var(--mint);font-size:13px}
+@media(max-width:700px){.printSamples>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

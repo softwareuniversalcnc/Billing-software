@@ -15,6 +15,7 @@ function itemRows() {
       const detail = [id && 'IT-' + id, x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
       const label = esc(x.item + ' · ' + x.origin);
       return [
+        one('delivery') ? '<b>'+esc(x.item)+'</b><br><small>'+esc(detail.join(' · '))+'</small>' :
         '<b>' + (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + '</b><br>' +
           esc(refs.join(' · ')) + ' · ' + esc(x.date.split('-').reverse().join('/')) +
           '<br><small>' + esc(detail.join(' · ')) + '</small>',
@@ -27,7 +28,7 @@ function itemRows() {
       ];
     }));
 }
-function billRows() {
+function billRows(stock) {
   let invoice = one('invoice'),
     delivery = one('delivery');
   let groups = invoice ? [...new Set(src.map((x) => x.originId))] : [];
@@ -62,6 +63,7 @@ function billRows() {
         })
         .join('')
     : itemRows();
+  const groupsByJob = delivery ? deliveryGroups(stock) : [];
   const heading = {
     invoice:'Choose delivery challans to invoice', sales:'Open purchase orders',
     incoming:'Items received from supplier', delivery:'Finished pieces to deliver', returns:'Material & scrap to return'
@@ -77,16 +79,16 @@ function billRows() {
   $('#body').innerHTML = card(
     2,
     heading,
+    (one('sales') ? '<div class="materialActions">'+btn('＋ Add item without PO', 'manualLine()')+'</div><div id=extras></div>' : '') +
     '<p class="instruction">' + instructions +
       (invoice ? '' : ' Edit added quantities in the same row.') + '</p>' +
-      (src.length ? html : '<div class=hint>No pending ' +
+      (src.length || groupsByJob.length ? html : '<div class=hint>No pending ' +
         ({invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs', delivery:'finished pieces', returns:'material or scrap'}[k]) +
         ' for this ' + (one('incoming') ? 'supplier' : 'customer') + '.</div>' +
         btn('Open ' + P.find(row => row[0] === parent)[1], "go('" + parent + "')", 'link')) +
-      (one('sales') ? btn('＋ Add item without PO', 'manualLine()', 'link') + '<div id=extras></div>' : '') +
       '<div id=draft class=balance></div>',
   );
-  if (delivery) { offerMaterialReturn(); jobControls(); }
+  if (delivery) { offerMaterialReturn(); jobControls(groupsByJob); }
 
 }
 function toggleRow(i) {
