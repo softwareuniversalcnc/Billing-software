@@ -49,24 +49,16 @@ body input[data-limit-error] {
   box-shadow: 0 0 0 3px #f3b36a50;
   background: #fffbf4;
 }
+/* Keep the accessible description without resizing any table or form field. */
 body small.limitError {
-  display: block;
-  color: #923d05;
-  line-height: 1.4;
-  font-weight: 600;
-  font-size: 13px;
-  margin-top: 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-@media (max-width: 700px) {
-  .scroll td:has(.limitError) {
-    flex-wrap: wrap;
-  }
-  .limitError {
-    flex-basis: 100%;
-  }
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 @media print {
   #entryWarning {
@@ -108,17 +100,5 @@ body small.limitError {
   .materialActions {
     gap: 0;
   }
-}
-
-/* Keep the accessible description without resizing billing rows. */
-form.billing td small.limitError {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 form.billing td button[data-action^="toggleRow"] { min-width: 82px }

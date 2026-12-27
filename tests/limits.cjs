@@ -23,14 +23,28 @@ async function run(browser, width) {
     return p.evaluate(() => d.log[0]);
   }
   async function reject(id, value, pattern) {
+    const field = p.locator('#' + id);
+    const layout = () => field.evaluate(el => {
+      const cells = el.closest('tr')?.cells || [el.parentElement, el];
+      return [...cells].map(c => [c.offsetWidth, c.offsetHeight]);
+    });
+    const before = await layout();
     await fill(id, value);
+    assert.deepEqual(await layout(), before, p.url() + ' warning shifted ' + id);
+    assert.equal(await field.getAttribute('aria-invalid'), 'true');
+    assert.match(await p.textContent('#error-' + id), pattern);
     assert.equal(await p.inputValue('#' + id), '');
     assert.match(await p.innerText('#entryWarning'), pattern);
     assert(await p.locator('#' + id).evaluate((el) => !el.validity.valid));
     const box = await p.locator('#entryWarning').boundingBox();
     assert(box.y < 40 && box.x >= 0 && box.x + box.width <= width);
   }
+  for (const page of ['opening', 'orders', 'purchase', 'store']) {
+    await go(page);
+    await reject('q', -1, /positive/);
+  }
   await go('jobs');
+  await reject('q', -1, /positive/);
   await fill('q', 1500);
   await fill('weight', 750);
   await fill('raw', 15000);
@@ -59,6 +73,9 @@ async function run(browser, width) {
   const selected = [...ids, refs.find((id) => !ids.includes(id))];
   for (const id of selected) await click('#dc' + refs.indexOf(id));
   assert((await p.innerText('#body')).includes(job.f.no));
+  await reject('discount', 101, /100%/);
+  await fill('discount', 0);
+  assert.equal(await p.locator('#entryWarning, #error-discount').count(), 0);
   const inv = await save();
   assert.equal(inv.picked.length, 4);
   assert.equal(inv.picked.filter((x) => x.jobOrderId === job.id).length, 3);
@@ -78,11 +95,7 @@ async function run(browser, width) {
   assert.equal((await save()).picked[0].q, 1.5);
   await go('sales');
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));
-  const rowSize = () => p.locator('#b' + ix).evaluate(input =>
-    [...input.closest('tr').cells].map(cell => [cell.offsetWidth, cell.offsetHeight]));
-  const beforeError = await rowSize();
   await reject('b' + ix, 701, /700 Nos remaining/);
-  assert.deepEqual(await rowSize(), beforeError, 'warning must not resize the order row');
   await fill('b' + ix, 700);
   await reject('discount', 101, /100%/);
   await go('out');
