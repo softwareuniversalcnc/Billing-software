@@ -57,3 +57,32 @@ test('admin setup rejects seven characters and accepts eight', async () => {
     db.close();
   }
 });
+
+test('workspace reads and writes require a valid active session', async () => {
+  const { createApi } = await import('../database/api.mjs');
+  const { createClient } = await import('@libsql/client');
+  const db = createClient({url:'file::memory:'});
+  const origin = 'https://billing.test';
+  const password = crypto.randomUUID();
+  const api = createApi({password, connect: () => db});
+  const call = (path, cookie='', method='GET', data) => api(new Request(origin+path, {
+    method, headers:{origin, cookie, 'content-type':'application/json'}, body:JSON.stringify(data)
+  }));
+  const denied = async cookie => {
+    for (const r of [await call('/api/workspace',cookie),await call('/api/workspace?since=0',cookie),
+      await call('/api/workspace',cookie,'PATCH',{revision:0,changes:{}})]) {
+      assert.equal(r.status,401);
+      assert.deepEqual(await r.json(),{});
+      assert.match(r.headers.get('cache-control'), /no-store/);
+    }
+  };
+  try {
+    await denied('');
+    const login = await call('/api/session','','POST',{username:'admin',password});
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    assert.equal((await call('/api/workspace',cookie)).status,200);
+    await db.execute('UPDATE sessions SET expires=0');
+    await denied(cookie);
+    assert.equal((await db.execute('SELECT revision FROM workspace')).rows[0].revision,0);
+  } finally { db.close(); }
+});

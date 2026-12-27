@@ -9,16 +9,35 @@
   </head>
   <body class="loading">
     <main>
-      <header><span aria-hidden="true">UA</span>Universal Automation</header>
+      <header>
+        <span class="monogram" aria-hidden="true">UA</span>
+        <div>Universal Automation<small>Billing &amp; accounts</small></div>
+        <svg class="part" viewBox="-100 -100 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle r="90"/><circle r="85"/><circle r="72" stroke-dasharray="9 3 2 3"/>
+          <circle r="52"/><circle r="46"/><circle r="39" stroke-width="3"/>
+          <path d="M-100 0H100M0 -100V100" stroke-dasharray="12 3 2 3"/>
+          <g id="drill"><circle cx="72" r="8"/><circle cx="-72" r="8"/></g>
+          <use href="#drill" transform="rotate(45)"/><use href="#drill" transform="rotate(90)"/><use href="#drill" transform="rotate(135)"/>
+        </svg>
+      </header>
       <section>
-        <p class="status">Billing &amp; accounts</p>
         <h1 hidden>Admin sign in</h1>
         <form hidden method="post" action="/api/session">
-          <label>Username<input name="username" autocomplete="username" required /></label>
-          <label
-            >Password<input name="password" type="password" autocomplete="current-password" required
-          /></label>
-          <button>Sign in</button>
+          <label for="username">Username</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>
+            <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </div>
+          <label for="password">Password</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+            <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required />
+            <button type="button" id="reveal" aria-label="Show password" title="Show password" aria-controls="password">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg>
+            </button>
+          </div>
+          <small id="caps" role="alert" hidden>Caps Lock is on</small>
+          <button type="submit"><span>Sign in</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M13 5L20 12L13 19"/></svg></button>
         </form>
         <div class="loadTrack" aria-hidden="true"></div><p role="status">Opening your workspace…</p>
         <button id="retry" hidden>Try again</button>

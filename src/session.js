@@ -1,6 +1,22 @@
 const form = document.querySelector('form');
 const message = document.querySelector('[role=status]');
 const retry = document.querySelector('#retry');
+const loginPassword = form.elements.password;
+const revealButton = form.querySelector('#reveal');
+const capsHint = form.querySelector('#caps');
+function revealPassword(show) {
+  loginPassword.type = show ? 'text' : 'password';
+  revealButton.title = show ? 'Hide password' : 'Show password';
+  revealButton.setAttribute('aria-label', revealButton.title);
+}
+revealButton.onclick = () => revealPassword(loginPassword.type === 'password');
+for (const event of ['keydown', 'keyup']) {
+  loginPassword.addEventListener(event, e => { capsHint.hidden = !e.getModifierState('CapsLock'); });
+}
+loginPassword.onblur = () => { capsHint.hidden = true; };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && form.isConnected) revealPassword(false);
+});
 const routes = new Set(SCREEN_PATHS);
 let target = location.pathname.split('/')[1];
 retry.onclick = () => location.reload();
@@ -36,7 +52,12 @@ if (onScreen) {
   }
 }
 async function connect(credentials) {
-  const button = form.querySelector('button');
+  const button = form.querySelector('[type=submit]');
+  if (credentials) {
+    revealPassword(false);
+    button.querySelector('span').textContent = 'Signing in…';
+  }
+  revealButton.disabled = true;
   button.disabled = true;
   document.body.classList.add('loading');
   try {
@@ -55,7 +76,7 @@ async function connect(credentials) {
     if (response.status === 503 && (await response.json()).error === 'setup') {
       form.hidden = true;
       message.textContent =
-        'Admin sign-in needs a password. Set ADMIN_PASSWORD in Netlify to at least 8 characters and redeploy.';
+        'Sign-in is unavailable. Please contact your administrator.';
       retry.hidden = false;
       return;
     }
@@ -69,7 +90,10 @@ async function connect(credentials) {
       document.querySelector('h1').hidden = false;
       form.hidden = false;
       message.textContent = credentials ? 'Check your username and password.' : '';
-      form.elements.password.value = '';
+      if (credentials) {
+        loginPassword.value = '';
+        loginPassword.focus();
+      }
       return;
     }
     if (!response.ok || (!direct && (await response.json()).authenticated !== true)) throw Error();
@@ -115,6 +139,8 @@ async function connect(credentials) {
   } finally {
     document.body.classList.remove('loading');
     button.disabled = false;
+    button.querySelector('span').textContent = 'Sign in';
+    revealButton.disabled = false;
   }
 }
 form.onsubmit = (event) => {

@@ -60,13 +60,26 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+function leaveWorkspace() {
+  try { draftStore.clearAll(); } catch { /* Browser storage disabled. */ }
+  document.body.replaceChildren();
+  location.replace('/');
+}
+// Never redisplay a frozen workspace before the server validates its session.
+window.addEventListener('pagehide', event => {
+  if (event.persisted) document.body.hidden = true;
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+
 async function endSession() {
-  if (!confirm('Sign out and discard any unsaved changes?')) return;
+  if (!confirm('Sign out and discard unsaved changes in all billing tabs on this browser?')) return;
   try {
     const response = await fetch('/api/session', { method: 'DELETE' });
     if (!response.ok && response.status !== 401) throw Error();
-    try { draftStore.clearAll(); } catch { /* Browser storage disabled. */ }
-    location.replace('/');
+    changesChannel?.postMessage('signed-out');
+    leaveWorkspace();
   } catch {
     alert('Sign out failed. Check your connection and try again.');
   }
@@ -74,6 +87,7 @@ async function endSession() {
 
 
 const changesChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ua.saved') : null;
-changesChannel?.addEventListener('message', () => {
+changesChannel?.addEventListener('message', event => {
+  if (event.data === 'signed-out') return leaveWorkspace();
   if (!document.hidden && activeScreen?.key === 'home') activeScreen.sync();
 });
