@@ -141,11 +141,11 @@ async function run(browser, width) {
     }
     await history(log.find(r => r.id === ids[0]).f.no,'View');
     await p.waitForSelector('.sheet');
-    assert.match(await p.innerText('.sheet'),/PO-CHANGE · REF-CHANGE/);
+    assert.match(await p.innerText('.sheet'),/Ord. No: PO-CHANGE\s+Ref. No: REF-CHANGE/);
     await go('invoice');
     await history(inv.f.no, 'View');
     await p.waitForSelector('.sheet');
-    assert.match(await p.innerText('.sheet'),/PO-CHANGE · REF-CHANGE/);
+    assert.match(await p.innerText('.sheet'),/Ord. No: PO-CHANGE\s+Ref. No: REF-CHANGE/);
   }
   await go('sales');
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));

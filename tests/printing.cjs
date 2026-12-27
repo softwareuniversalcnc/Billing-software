@@ -1,0 +1,107 @@
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const attach = require('./api-fixture.cjs');
+const output = process.env.PRINT_REVIEW;
+async function check(browser,width) {
+  const p = await browser.newPage({viewport:{width,height:width===384?832:852},isMobile:width<700});
+  p.setDefaultTimeout(7000);
+  const errors=[];
+  p.on('pageerror', e=>{errors.push(e.message); console.error(e.message)});
+  const go=await attach(p);
+  await p.route('**/application.js',route=>route.fulfill({contentType:'application/javascript',
+    body:fs.readFileSync('dist/application.js','utf8').replace('function preview(r, saved = false)', 'window.review = preview; function preview(r, saved = false)')}));
+  for (const kind of ['sales','delivery','invoice','returns','out','payment','long']){
+    await go(kind==='long'?'invoice':kind);
+    await p.evaluate(kind=>{
+      const supplier=['out','payment'].includes(kind), bill=['sales','invoice','long'].includes(kind);
+      const r=structuredClone(d.log.find(x=>x.k===(kind==='long'?'invoice':kind)));
+      Object.assign(r.f,{vehicle:'TN 37 AB 4281',date:'2026-12-24',bank:'2027-01-05',method:'Cheque',cheque:'000071'});
+      r.co=['12, Industrial Estate, Coimbatore 641004, Tamil Nadu','+91 98XXX XXXXX','accounts@universal.example','33XXXXX1111X1XX','Sample Bank','Coimbatore','XXXX XXXX 4821','XXXX0000123'];
+      r.person=[r.f.who,supplier?'18, Workshop Road, Peelamedu, Coimbatore 641004':'24, Industrial Road, Ganapathy, Coimbatore 641006','33XXXXX0000X0XX'];
+      r.picked=['Drive shaft','Flange bush','Guide pin'].map((item,i)=>({item,process:['CNC turning','Boring','Milling'][i],
+        hsn:kind==='invoice'?'998860':'8483',ref:'KC/401-B',customerOrder:'WO/780'+i,customerRef:i?'':'A-778',
+        date:'2026-12-15',q:[300,100,50][i],u:'Nos',r:(bill?[18,24,12.15]:[60,42,30])[i]}));
+      if(kind==='returns')r.picked=['Steel turnings','Steel blank'].map((item,i)=>({item,customerOrder:'WO/782',customerRef:'REF-4',
+        ref:i?'WO/782 · Unmachined':'WO/782 · Scrap',unmachined:!!i,hsn:i?'7326':'7204',process:'Turning',q:i?37.5:20,u:'kg',r:0}));
+      if(kind==='invoice'||kind==='long'){
+        r.picked=[7,4,6].flatMap(n=>r.picked.map((x,i)=>({...x,jobOrderId:'demo-'+i,origin:'DC-000'+n})));
+        if(kind==='long')r.picked=Array.from({length:26},(_,i)=>({...r.picked[0],jobOrderId:'long-'+i,customerOrder:'Customer-Order-ABCD-2026-INDEX-'+i,item:'Drive shaft · precision machined component '+i}));
+      }
+      if(kind==='long')r.picked.push(...Array.from({length:95},(_,i)=>({...r.picked[0],jobOrderId:'many',
+        origin:'DC-'+String(95-i).padStart(4,'0'),item:'Many DCs',q:1})));
+      r.sub=r.total=r.picked.reduce((s,x)=>s+x.q*x.r,0);
+      if(bill){
+        const half=Math.round(r.sub*9)/100, gross=+(r.sub+2*half).toFixed(2);
+        r.total=Math.floor(gross);
+        r.tax={rates:[9,9,0],amounts:[half,half,0],taxable:r.sub,inclusive:gross,round:+(r.total-gross).toFixed(2)};
+      }
+      if(kind==='payment'){r.total=103405.75;r.picked=[{item:'PUR-0001',q:r.total}];}
+      window.review(r);
+    },kind);
+    const cheque=kind==='payment';
+    await p.waitForSelector(cheque?'#printCheque':'.sheet');
+    if(cheque){
+      assert.equal(await p.textContent('.chequeDigits'),'05012027');
+      assert.equal(await p.innerText('.chequeAmount'),'1,03,405.75');
+      assert.match(await p.textContent('.chequeInk'),/Seventy Five Paise Only/);
+      await p.click('.chequeControls summary');
+      await p.fill('.offsets input:first-of-type >> nth=0','1.5');
+      assert.match(await p.locator('.chequeInk').getAttribute('style'),/1.5mm/);
+      await p.click('#resetOffset');
+    }else{
+      const t=await p.innerText('.tradeSheet');
+      for(const s of ['Billed To:','Shipped To:','TN 37 AB 4281'])assert(t.includes(s),s);
+      if(kind==='invoice'){
+        assert(t.includes('DC - 0004, 0006, 0007'));
+        assert.equal(await p.locator('dialog .tradeSheet tbody tr:not(.space)').count(),3);
+        assert(t.includes('900 Nos'));
+      }
+      if(kind==='sales')assert.match(t,/KC\/401-B\s+15\/12\/2026/);
+      if(kind==='out')assert(!/Order \/ Ref|WO\/|Job ref/.test(t));
+      if(kind==='returns')assert(t.includes('57.5 kg'));
+      if(kind==='delivery')assert.equal((t.match(/Ref. No:/g)||[]).length,1);
+      if(kind==='long'){
+        assert(await p.locator('dialog .tradeSheet').count()>1);
+        const text=await p.innerText('dialog');
+        assert(text.includes('0094, 0095') && text.includes('95 Nos'));
+      }
+      assert(await p.evaluate(()=>[...document.querySelectorAll('dialog .printItems')].every(b=>b.scrollHeight<=b.clientHeight+2)),kind);
+      await p.waitForSelector('.exportActions button:nth-child(2):enabled',{timeout:25000});
+      if(output&&width===1280&&kind!=='long'){
+        const got=p.waitForEvent('download');
+        await p.click('.exportActions button:nth-child(2)');
+        await (await got).saveAs(output+'/share-'+kind+'.pdf');
+      }
+    }
+    assert(await p.evaluate(()=>{const el=document.querySelector('dialog');return el.scrollWidth<=el.clientWidth+2}),kind+' overflow '+width);
+    if(output&&width===1280)await p.pdf({path:output+'/'+kind+'.pdf',preferCSSPageSize:true,printBackground:true});
+    console.log(width,kind,'passed');
+  }
+  await go('payment');
+  await p.check('#c0');
+  await p.fill('#a0','45.25');
+  await p.fill('#bank','2027-03-07');
+  await p.fill('#cheque','001250');
+  await p.click('form footer .primary');
+  await p.waitForSelector('#printCheque');
+  const saved=await p.evaluate(()=>[d.log[0].f.no,d.log.length,revision]);
+  await go('payment');
+  await p.click(width < 700 ? '#phoneHead [aria-label="Saved records"]' : 'main [data-action^=historyList]');
+  await p.click('dialog tr:has-text("'+saved[0]+'") button:has-text("View")');
+  assert.equal(await p.textContent('.chequeDigits'),'07032027');
+  assert.equal(await p.innerText('.chequeAmount'),'45.25');
+  assert.match(await p.innerText('dialog'),/001250/);
+  await p.evaluate(()=>{window.print=()=>window.printed=true});
+  await p.click('#printCheque');
+  assert(await p.evaluate(()=>window.printed));
+  await go('payment');
+  assert.deepEqual(await p.evaluate(()=>[d.log[0].f.no,d.log.length,revision]),saved);
+  console.log(width,'cheque reprint passed');
+  assert.deepEqual(errors,[]);
+  await p.close();
+}
+(async()=>{
+  const b=await chromium.launch({channel:'chrome'});
+  try{for(const width of [1280,393,384])await check(b,width)}finally{await b.close()}
+})()

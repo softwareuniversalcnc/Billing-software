@@ -246,6 +246,10 @@ async function documentChanges(tx, record, masters, prefs, commands) {
       Number.isFinite(Date.parse(f.date)) &&
       new Date(f.date).toISOString().startsWith(f.date),
   );
+  if (k === 'payment' && f.method === 'Cheque') {
+    check(/^\d{4}-\d\d-\d\d$/.test(f.bank) && Number.isFinite(Date.parse(f.bank)) &&
+      new Date(f.bank).toISOString().startsWith(f.bank), 'Enter a valid cheque date.');
+  }
   const start = +f.date.slice(0, 4) - (Number(f.date.slice(5, 7)) < 4 ? 1 : 0);
   const fy = start + '-' + String(start + 1).slice(-2),
     series = prefixes[k];

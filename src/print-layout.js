@@ -1,0 +1,156 @@
+function amountWords(value) {
+  const paise = Math.round(value * 100);
+  return words(Math.floor(paise / 100)) + (paise % 100 ? ' and ' + words(paise % 100) + ' Paise' : '') + ' Only';
+}
+function printDate(s) {
+  return esc(s ? s.split('-').reverse().join('/') : '—');
+}
+// Use the actual source documents for older lines that predate customerOrder and customerRef.
+function printLines(r) {
+  const docs = new Map(d.log.map(doc => [doc.id,doc]));
+  const groups = new Map();
+  const lab = r.k === 'invoice';
+  for (const [i,x] of r.picked.entries()) {
+    const origin = docs.get(x.originId);
+    const line = lab ? origin?.picked[x.dcLine] ||
+      origin?.picked.find(y => y.key && y.key === x.jobOrderLineKey) ||
+      origin?.picked.find(y => y.item === x.item && y.job === x.job && y.process === x.process) : x;
+    const id = lab ? x.jobOrderId || line?.originId : x.originId;
+    const job = docs.get(id);
+    const order = job?.k === 'jobs' ? job.f.order : x.customerOrder || line?.customerOrder;
+    const ref = job?.k === 'jobs' ? job.f.ref : x.customerRef || line?.customerRef;
+    const key = lab && id ? JSON.stringify([id, order, ref, x.item, x.process, x.hsn, x.u, x.r]) : i;
+    if (!groups.has(key)) groups.set(key,{...x,order,refNo:ref,q:0,dcNumbers:new Map()});
+    const row = groups.get(key);
+    row.q = +(row.q + x.q).toFixed(6);
+    if (lab) {
+      const code = origin?.f.no || x.origin || x.ref;
+      const fy = origin?.fy || x.fy || (x.date && fiscalYear(x.date)) || '';
+      if (!row.dcNumbers.has(fy)) row.dcNumbers.set(fy,new Set());
+      row.dcNumbers.get(fy).add(String(code).replace(/^DC-\s*/i,''));
+    }
+    if (r.k === 'sales' && origin?.k === 'orders') {
+      row.ref = origin.f.po;
+      row.date = origin.f.pod || x.date;
+    }
+  }
+  return [...groups.values()];
+}
+// Keep long lists printable without repeating a quantity or charging a line twice.
+function dcLists(numbers) {
+  const lists = [];
+  for (const [year,set] of [...numbers].sort(([a],[b]) => a.localeCompare(b))) {
+    const codes = [...set].sort((a,b) => a.localeCompare(b,'en',{numeric:true}));
+    for (let n=0; n<codes.length; n+=30)
+      lists.push('<b>DC - ' + esc(codes.slice(n,n+30).join(', ')) + '</b>' +
+        (numbers.size > 1 ? ' (FY ' + esc(year) + ')' : ''));
+  }
+  return lists;
+}
+function printedTaxes(r) {
+  const split = r.f.mode !== 'IGST';
+  const rate = Number(r.f.gst || 0);
+  const rates = split ? [rate/2,rate/2,0] : [0,0,rate];
+  const amounts = rates.map(n => Math.round(r.sub * n) / 100);
+  const tx = r.tax || {rates,amounts,taxable:r.sub,round:+(r.total-r.sub-amounts.reduce((a,b)=>a+b,0)).toFixed(2)};
+  return [
+    ['Taxable value',tx.taxable],
+    ...taxes.map((name,i) => [name + ' @ ' + tx.rates[i] + '%',tx.amounts[i]]),
+    ...(tx.discount ? [['Discount (' + tx.percent + '%)',-tx.discount]] : []),
+    ['Round off',tx.round || 0],
+  ];
+}
+function paper(r, saved) {
+  const {k:type,f,total} = r, sale = type === 'sales', lab = type === 'invoice', bill = sale || lab;
+  const out = type === 'out', returns = type === 'returns', unused = r.movement === 'UNUSED_MATERIAL';
+  const person = r.person || (out ? d.suppliers : d.customers).find(x => x[0] === f.who) || [];
+  const co = (r.co || d.co || []).map(esc);
+  const name = {sales:'Tax Invoice · Sales', invoice:'Tax Invoice · LC', out:'Supplier Delivery Challan',
+    returns:'Material / Scrap Return Challan', delivery:unused ? 'Delivery Challan' : 'Delivery Challan · LC'}[type];
+  const purpose = out ? 'Material sent to the supplier for processing.' : returns ?
+    'Return of material / scrap to the customer.' : unused ? 'Unused material returned to the customer.' :
+    'Return of finished pieces after machining.';
+  const note = lab ? 'Labour charges only. No sale of goods.' : sale ? '' : returns ?
+    'Customer material / scrap returned. No sale involved.' : 'Material value only. No sale involved.';
+  const head = `<div class=letter><strong>UNIVERSAL AUTOMATION</strong><br>${co[0] || ''}
+    <br>${[co[1],co[2]].filter(Boolean).join('　·　')}<br><b>GSTIN　${co[3] || '—'}</b></div>
+    <div class=pair><div><b>Billed To:</b><br>${esc(f.who)}<br>${esc(person[1])}
+    <br>GSTIN　${esc(person[2] || '—')}<br>Vehicle No.　${esc(f.vehicle || '—')}</div>
+    <div><strong class=printTitle>${name}</strong>${bill ? 'Invoice' : 'Challan'} No.　<b>${esc(documentNumber(f.no))}</b>
+    <br>Date　${printDate(f.date)}${bill ? '<br>Electronic Ref. No.　'+esc(f.electronic || '—') : ''}</div></div>
+    <div class=pair><div><b>Shipped To:</b><br>${esc(f.ship || 'Same as billing address')}</div>
+    <div>${bill ? '<b><u>Bank details</u></b><br>' + ['Bank','Branch','Account No.','IFSC'].map((s,i)=>
+      s+'　'+(co[i+4] || '—')).join('<br>') : '<b>Purpose of transport</b><br>'+purpose+'<br>No sale involved.'}</div></div>`;
+  const reference = !out && !unused;
+  const columns = ['S.No', ...(reference ? [sale ? 'PO & Date' : 'Order / Ref.'] : []),
+    lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC','Process','Qty',
+    ...(returns ? ['Unit','Type'] : [bill ? 'Rate per unit' : 'Material rate','Amount (₹)'])];
+  const lines = printLines(r);
+  const rows = lines.flatMap((x,i) => {
+    const [first,...continued] = dcLists(x.dcNumbers);
+    const ref = sale ? (x.ref ? esc(x.ref) + (x.date ? '<br>'+printDate(x.date) : '') : '—') :
+      [x.order && 'Ord. No: '+esc(x.order), x.refNo && 'Ref. No: '+esc(x.refNo)].filter(Boolean).join('<br>') || '—';
+    const unit = esc(x.u || '');
+    const cells = [i+1,...(reference ? [ref] : []),esc(x.item)+(first ? '<br>'+first : ''),esc(x.hsn || '—'),
+      esc(x.process), x.q + (returns ? '' : ' '+unit),
+      ...(returns ? [unit,x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
+        [money(x.r).slice(1),money(x.r*x.q).slice(1)])];
+    const render = values => '<tr>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+    return [render(cells),...continued.map(list => render([i+1,ref,
+      esc(x.item)+' (continued)<br>'+list,'','','','','']))];
+  });
+  const weight = q => +q.toFixed(6) + ' kg';
+  const summary = returns ? ['Scrap','Material'].map((name,i) =>
+    [name,lines.filter(x=> Number(!/scrap$/i.test(x.ref))===i).reduce((a,x)=>a+x.q,0)]).filter(([,v])=>v) :
+    bill ? printedTaxes(r) : [['Material value',total]];
+  const totalLabel = bill ? 'Total' : returns ? 'Total weight' : 'Material value';
+  const final = returns ? weight(lines.reduce((a,x)=>a+x.q,0)) : money(total);
+  const foot = `<div class="pair printSummary"><div>${bill ? '<b><u>Amount in words</u></b><br>Rupees '+amountWords(total) :
+      returns ? '<b>Material / scrap returned</b><br>Customer-owned goods. No sale involved.' : note}</div><div>${summary.map(([key,v])=>
+      row(key+'<span>'+(returns ? weight(v) : money(v).slice(1))+'</span>')).join('')}</div></div>`;
+  const template = (part,last) => `<div class="sheet tradeSheet"><div class=copy></div>${head}
+    <div class=printItems><table><colgroup>${(reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15])
+      .map(w=>'<col class=width'+w+'>').join('')}</colgroup><thead><tr>${columns.map(c=>'<th>'+c+'</th>').join('')}</tr></thead>
+    <tbody>${part.join('')}<tr class=space>${columns.map((c,i)=>'<td>'+(i===(reference?2:1)?'E &amp; O.E.'+(lab?'<br>'+note:''):'')+'</td>').join('')}</tr></tbody></table></div>
+    ${last ? foot : ''}<div class=sign><div><u>Declaration</u><br>We declare that the particulars in this document are true and correct.</div>
+    <div>Receiver’s signature</div><div>${row('<b>'+(last ? totalLabel : 'Continued')+'</b><b>'+(last ? final : '')+'</b>')}
+    <br>For Universal Automation<br><br>Authorised signatory</div></div></div>`;
+  const sheets = paginateTrade(rows,template);
+  if (!sheets.length) {
+    show('<p>'+(saved ? 'Entry saved. ' : '')+'This document has more text than fits on A4. Check the address and item details before printing.</p>');
+    return;
+  }
+  show(
+    '<div class="row controls"><b>' + (saved ? 'Saved · ' : '') + name + '　' + esc(documentNumber(f.no)) +
+    '</b><div class=exportActions><button class=primary disabled>Share PDF</button><button disabled>Download PDF</button><button data-action="print">Print</button><button>Zoom in</button></div><small role=status>Preparing PDF…</small></div>' +
+    sheets.map(s=>'<div class=tradeFrame>'+s+'</div>').join(''));
+  dlg.classList.add('printing');
+  dlg.classList.remove('magnify');
+  dlg.onclose = () => dlg.classList.remove('printing','magnify');
+  preparePDF(documentNumber(f.no) + '_FY' + fiscalYear(f.date));
+}
+
+// Measure real line wrapping at print scale, including the space needed for totals.
+function paginateTrade(rows,template) {
+  const probe = document.createElement('div'), pages = [];
+  probe.className = 'paperProbe';
+  document.body.append(probe);
+  try {
+    for (let start=0; start<rows.length;) {
+      let end = Math.min(start+9,rows.length);
+      for (;;) {
+        probe.innerHTML = template(rows.slice(start,end),end===rows.length);
+        const box = probe.querySelector('.printItems');
+        if (box.scrollHeight <= box.clientHeight + 1) break;
+        if (end===start+1) return [];
+        end--;
+      }
+      pages.push(probe.firstChild);
+      start = end;
+    }
+    return pages.map((page,i)=>{
+      page.querySelector('.copy').textContent='Original　·　'+(i+1)+' / '+pages.length;
+      return page.outerHTML;
+    });
+  } finally { probe.remove(); }
+}

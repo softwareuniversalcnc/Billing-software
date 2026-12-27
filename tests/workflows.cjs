@@ -217,7 +217,15 @@ const { chromium } = require('playwright'),
       await fill('a1', 80);
       await click('#c0');
       await fill('a0', 100);
+      if (production) await fill('bank','2027-01-15');
       await save('PAY-0002', 180);
+      if (production) {
+        assert.equal(await p.innerText('.payee'),s);
+        assert.equal(await p.textContent('.chequeDigits'),'15012027');
+        assert.equal(await p.innerText('.chequeAmount'),'180.00');
+        await go('payment');
+        assert.equal(await p.evaluate(()=>d.log.find(r=>r.f.no==='PAY-0002').f.bank),'2027-01-15');
+      }
       for (const dir of [0, 1]) {
         await go('store');
         await fill('who', 'Workshop');
@@ -363,7 +371,9 @@ const { chromium } = require('playwright'),
       await pick('who', s);
       await click('#c0');
       await fill('a0', 100);
+      if (production) await p.selectOption('#method','Bank transfer');
       await save('PAY-0003', 100);
+      assert.equal(await p.locator('#printCheque').count(),0);
       await go('reports');
       await p.evaluate(() => (location.hash = 'bills'));
       await p.waitForSelector('#state');

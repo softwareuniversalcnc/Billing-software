@@ -139,6 +139,8 @@ function validLine() {
   return true;
 }
 function validDocument() {
+  if (one('payment') && val('method') === 'Cheque' && !val('bank'))
+    return warnEntry('Enter the cheque date before saving.', $('#bank'));
   if (typeof saving !== 'undefined' && saving) return false;
   if (!Number.isFinite(total) || !Number.isFinite(sub))
     return warnEntry('Check the rates and quantities. The amount is too large.');

@@ -1,0 +1,85 @@
+.tradeSheet {
+  height: 276mm;
+  font: 10pt/1.32 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  print-color-adjust: exact;
+}
+.tradeSheet .letter { padding: 6mm 2mm 2mm; }
+.tradeSheet .letter strong { font-size: 17pt; letter-spacing: .5pt; }
+.tradeSheet .printTitle { display:block; font-size:12pt; text-align:center; margin-bottom:3mm; }
+.tradeSheet .pair > div, .tradeSheet .sign > div { padding: 2.6mm; }
+.tradeSheet .pair, .tradeSheet .sign, .tradeSheet .letter { flex:none; }
+.tradeSheet .sign { min-height:33mm; }
+.tradeSheet .row { display:flex; align-items:baseline; justify-content:space-between; gap:1mm; line-height:1.5; }
+.printItems { flex:1; min-height:0; }
+.tradeSheet table { width:100%; height:100%; min-width:0; border-collapse:collapse; }
+.tradeSheet th, .tradeSheet td { font: 9pt/1.35 Arial,sans-serif; padding:2mm 1mm; white-space:normal; }
+.tradeSheet th { background:#edf0f3; font-weight:bold; }
+.tradeSheet tr:not(.space) td { border-bottom:1px solid #ccc; }
+.tradeSheet tr > :not(:last-child) { border-right:1px solid #111; }
+.tradeSheet tr > :nth-last-child(-n+3) { text-align:right; }
+.tradeSheet .space td { font-size:8pt; text-align:left; }
+.tradeSheet .width5 { width:5%; }
+.tradeSheet .width10 { width:10%; }
+.tradeSheet .width11 { width:11%; }
+.tradeSheet .width12 { width:12%; }
+.tradeSheet .width14 { width:14%; }
+.tradeSheet .width15 { width:15%; }
+.tradeSheet .width16 { width:16%; }
+.tradeSheet .width21 { width:21%; }
+.tradeSheet .width29 { width:29%; }
+.paperProbe { position:fixed; left:-3000px; top:0; visibility:hidden; }
+.paperProbe .tradeSheet { zoom:1; }
+.chequeControls { background:white; padding:16px; border-radius:12px; }
+.chequeControls h2 { margin:12px 0; }
+.chequeControls p { line-height:1.55; }
+.chequeControls summary { cursor:pointer; font-weight:600; color:#006d60; }
+.chequeControls .offsets { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
+.chequeControls label { min-width:0; flex:1 0 110px; }
+#chequeWarning { color:#a62e0b; }
+.chequeFrame { width:100%; max-width:202mm; aspect-ratio:202/92; margin:18px auto; overflow:hidden; }
+.leaf { width:202mm; height:92mm; position:relative; color:black; font:bold 11pt Arial,sans-serif; }
+.chequeInk { position:absolute; inset:0; }
+.chequeInk > div { position:absolute; white-space:nowrap; line-height:5mm; }
+.chequeDigits { top:7mm; left:150.3mm; width:44.4mm; display:grid; grid-template-columns:repeat(8,1fr); text-align:center; font-size:12pt; }
+.payee { left:17mm; top:19.8mm; width:135mm; }
+.wordsFirst { left:31mm; top:28mm; width:112mm; }
+.wordsLast { left:9mm; top:36.3mm; width:120mm; }
+.chequeAmount { left:156mm; top:34.3mm; width:37mm; text-align:center; }
+@media screen {
+  .leaf { transform:scale(var(--fit,1)); transform-origin:top left; background:#edf7f6; box-shadow:inset 0 0 0 1px #91b9b5; }
+  .leaf::before, .leaf::after { position:absolute; left:7mm; font:10pt Arial; color:#45625f; }
+  .leaf::before { content:'PAY'; top:20mm; }
+  .leaf::after { content:'RUPEES'; top:28mm; }
+  .chequeDigits, .chequeAmount { outline:1px solid #91b9b5; }
+  .payee,.wordsFirst,.wordsLast { border-bottom:1px solid #91b9b5; }
+}
+@page cheque { size:202mm 92mm; margin:0; }
+@media print {
+  dialog.printing .sheet.tradeSheet { width:192mm; zoom:1!important; }
+  html:has(.chequeDialog[open]), body:has(.chequeDialog[open]), dialog.chequeDialog[open] { page:cheque; }
+  .chequeDialog .chequeControls { padding:0; margin:0; border:none; box-shadow:none; border-radius:0; }
+  .chequeDialog .chequeControls > :not(.chequeFrame), .invalidCheque .chequeFrame { display:none!important; }
+  .chequeDialog .chequeFrame { width:202mm; height:91.5mm; margin:0; }
+}
+
+/* Fit the preview without reflowing the print-size rows at phone widths. */
+@media screen {
+  .tradeFrame {
+    --scale:min(1,var(--paper-scale,1));
+    width:calc(192mm * var(--scale));
+    height:calc(276mm * var(--scale));
+    margin:10px auto;
+    overflow:hidden;
+  }
+  .magnify .tradeFrame { --scale:1.25; }
+  dialog.printing .tradeFrame .sheet.tradeSheet {
+    zoom:1;
+    margin:0;
+    transform-origin:top left;
+    transform:scale(var(--scale));
+  }
+}
+@media print {
+  .tradeFrame:not(:last-child) { break-after:page; }
+}

@@ -13,11 +13,11 @@ cpSync('public', 'dist', { recursive: true });
 write('dist/index.html', html);
 write(
   'dist/session.js',
-  source('session.js').replace('SCREEN_PATHS', JSON.stringify(screens.map((s) => s.path))),
+  source('print-settings.js') + source('session.js').replace('SCREEN_PATHS', JSON.stringify(screens.map((s) => s.path))),
 );
 write(
   'dist/application.css',
-  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits', 'typography', 'dashboard'], 'css'),
+  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits', 'typography', 'dashboard', 'print-layout'], 'css'),
 );
 for (const { path, title } of screens) {
   const root = 'dist/' + path;
@@ -32,7 +32,7 @@ const app = [
   source('dashboard.js'),
   'function mountScreen(k, signal) {',
   'const route = key => paths[key]',
-  combine(['records', 'workspace', 'documents', 'job-status', 'printing', 'unused-material', 'limits', 'actions'], 'js'),
+  combine(['records', 'workspace', 'documents', 'job-status', 'printing', 'print-layout', 'cheque', 'unused-material', 'limits', 'actions'], 'js'),
   "if (k === 'reports') document.body.classList.add('reporting')",
   'function setupFilters() {' + source('filters.js') + '\n}',
   "if (k === 'reports') setupFilters()",

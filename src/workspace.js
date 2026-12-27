@@ -370,7 +370,7 @@ function start() {
     $('form footer button').onclick = () => {
       if (!picked.length || confirm('Clear this draft?')) start();
     };
-  if (flow && !one('incoming'))
+  if ((flow && !one('incoming')) || one('out'))
     $('#info').insertAdjacentHTML(
       'afterend',
       '<details><summary>Shipping and print details</summary>' +
@@ -821,6 +821,7 @@ async function viewSaved(r) {
   }
 }
 function preview(r, saved = false) {
+  if (r.k === 'payment' && r.f.method === 'Cheque') return chequePreview(r,saved);
   if (['sales', 'invoice', 'delivery', 'returns', 'out'].includes(r.k)) return paper(r, saved);
   let deliveries =
     r.k == 'orders'
