@@ -73,10 +73,15 @@ async function run(browser, width) {
   const selected = [...ids, refs.find((id) => !ids.includes(id))];
   for (const id of selected) await click('#dc' + refs.indexOf(id));
   assert((await p.innerText('#body')).includes(job.f.no));
-  await reject('discount', 101, /100%/);
-  await fill('discount', 0);
-  assert.equal(await p.locator('#entryWarning, #error-discount').count(), 0);
+  assert.equal(await p.locator('#discount,#rounding,#netvalue').count(), 0);
+  await click('#taxPanel [data-action^=toggleAmounts]');
+  await fill('tax1', 0);
+  await fill('tax0', 1.85);
+  assert.match(await p.innerText('#outrounding'), /− ₹0.85/);
+  await click('#taxPanel [data-action^=toggleAmounts]');
   const inv = await save();
+  assert.equal(inv.tax.round, -0.85);
+  assert.equal(inv.total, Math.floor(inv.tax.inclusive));
   assert.equal(inv.picked.length, 4);
   assert.equal(inv.picked.filter((x) => x.jobOrderId === job.id).length, 3);
   assert.equal(
@@ -97,6 +102,8 @@ async function run(browser, width) {
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));
   await reject('b' + ix, 701, /700 Nos remaining/);
   await fill('b' + ix, 700);
+  assert.equal(await p.locator('#discount,#rounding,#netvalue').count(), 0);
+  await go('purchase');
   await reject('discount', 101, /100%/);
   await go('out');
   await reject('q', 1.5, /whole number/);

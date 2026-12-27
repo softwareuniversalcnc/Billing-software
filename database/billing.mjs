@@ -76,6 +76,13 @@ function amounts(record) {
     check(tax?.amounts?.length === 3 && tax.rates?.length === 3 && tax.percent >= 0 && tax.percent <= 100);
     tax.rates.forEach((n) => scale(n, 10000));
     const gross = cents(tax.taxable) + tax.amounts.reduce((s, x) => s + cents(x), 0);
+    if (k !== 'purchase') {
+      check(tax.percent === 0 && tax.discount === 0 && record.discount === 0 &&
+        tax.round === -(gross % 100) / 100 && total === Math.floor(gross / 100),
+        'Customer invoices can only deduct the remaining paise.');
+    } else {
+      check(Math.abs(tax.round) < 1, 'Round off must be less than ₹1.');
+    }
     const discount = Math.round((gross * tax.percent) / 100 + 1e-8);
     check(
       Number.isFinite(tax.round) &&

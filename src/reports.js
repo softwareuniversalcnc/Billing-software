@@ -327,15 +327,16 @@ function render() {
     const taxView = val('view') === 'Tax details',
       byParty = ['Supplier', 'Customer'].includes(val('view'));
     head('Date', mode === 3 ? 'Purchase / bill' : 'Invoice', mode === 3 ? 'Supplier' : 'Customer', 'Type');
-    if (taxView) head('GSTIN', 'Taxable', 'CGST', 'SGST', 'IGST', 'Discount', 'Round off');
+    const showDiscount = mode === 3 || invoices.some(r => r.tax?.discount || r.discount);
+    if (taxView) head('GSTIN', 'Taxable', 'CGST', 'SGST', 'IGST', ...(showDiscount ? ['Discount'] : []), 'Round off');
     head('Net value');
     const taxRows = (r) => {
-      if (!r.tax) return [r.person?.[2] || '—', r.sub, '', '', '', r.discount || 0, ''];
+      if (!r.tax) return [r.person?.[2] || '—', r.sub, '', '', '', ...(showDiscount ? [r.discount || 0] : []), ''];
       return [
         r.person?.[2] || '—',
         r.tax.taxable,
         ...r.tax.amounts,
-        r.tax.discount ?? r.discount ?? 0,
+        ...(showDiscount ? [r.tax.discount ?? r.discount ?? 0] : []),
         r.tax.round,
       ];
     };
@@ -359,7 +360,7 @@ function render() {
           '',
           '',
           '',
-          ...(taxView ? ['', ...[1, 2, 3, 4, 5, 6].map((i) => sum(invoices, (r) => taxRows(r)[i]))] : []),
+          ...(taxView ? ['', ...(showDiscount ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]).map((i) => sum(invoices, (r) => taxRows(r)[i]))] : []),
           total,
         ],
         'grand',

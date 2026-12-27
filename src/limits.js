@@ -153,6 +153,8 @@ function validDocument() {
         return warnEntry('Enter a quantity for ' + item.item + ' or select Remove.', field);
     }
   }
+  if (one('purchase') && Math.abs(breakdown.round) >= 1)
+    return warnEntry('Round off must be less than ₹1. Use Discount for a supplier discount.');
   const seen = new Set();
   const parents = {
     sales: 'orders',

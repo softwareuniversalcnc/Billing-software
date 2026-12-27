@@ -154,8 +154,8 @@ const { chromium } = require('playwright'),
         await click('#t0');
       }
       await fill('b0', 40);
-      await fill('discount', 10);
-      await save('INV-0004', 4248);
+      if (!production) await fill('discount', 10);
+      await save('INV-0004', production ? 4720 : 4248);
       await go('sales');
       assert.equal(await p.evaluate(() => src[0].left), 60);
       await go('jobs');
@@ -201,6 +201,11 @@ const { chromium } = require('playwright'),
       await fill('bill', 'VT-88');
       await pick('item', i);
       await fill('q', 10);
+      if (production) {
+        await fill('discount', 10);
+        assert.equal(await p.evaluate(() => total), 1062);
+        await fill('discount', 0);
+      }
       await save('PUR-0002', 1180);
       await go('payment');
       await pick('who', s);
@@ -220,9 +225,9 @@ const { chromium } = require('playwright'),
       await go('reports');
       // Compare each report with independently calculated balances and verify both exports.
       for (const [key, expected] of Object.entries({
-        ledger: ['5256 Dr', '1500 Cr'],
-        bills: ['INV-0004', '4248', '508', '120'],
-        sales: ['4248', '708'],
+        ledger: [production ? '5728 Dr' : '5256 Dr', '1500 Cr'],
+        bills: ['INV-0004', production ? '4720' : '4248', '508', '120'],
+        sales: [production ? '4720' : '4248', '708'],
         purchase: ['VT-88', '1180'],
         jobs: ['170 Nos', 'DC-0005', 'DC-0006'],
         supplier: ['30 Nos', 'VT-77'],
@@ -308,7 +313,7 @@ const { chromium } = require('playwright'),
       await p.waitForSelector('#view');
       await fill('query', 'Vertex');
       await p.selectOption('#view', 'Tax details');
-      assert.equal(await p.evaluate(() => model.rows.at(-1).cells.at(-1)), 16048);
+      assert.equal(await p.evaluate(() => model.rows.at(-1).cells.at(-1)), production ? 16520 : 16048);
 
       // Verify direct sales, a manual tax split and a payment allocated across two outward DCs.
       await go('sales');
@@ -319,8 +324,13 @@ const { chromium } = require('playwright'),
       await fill('rate0', 0);
       await fill('rate1', 0);
       await fill('rate2', 18);
+      if (production) await p.locator('#extras input[type=number]').last().fill('100.35');
       const direct = await save('INV-0006', 236);
-      assert.deepEqual(direct.tax.amounts, [0, 0, 36]);
+      if (production) {
+        assert.equal(direct.tax.round, -0.83);
+        assert(!/Discount/.test(await p.innerText('.sheet')));
+      }
+      assert.deepEqual(direct.tax.amounts, [0, 0, production ? 36.13 : 36]);
       await go('out');
       await pick('who', s);
       await pick('item', i);

@@ -706,7 +706,7 @@ function calc() {
         ? [{ item: val('side'), q: 1, r: q }]
         : [...lines, ...(q ? [x] : [])];
   sub = picked.reduce((a, b) => a + b.q * b.r, 0);
-  discount = N('discount');
+  discount = 0;
   if (tax) calculateTax();
   else total = sub - discount;
   if (flow) {
@@ -913,7 +913,7 @@ function preview(r, saved = false) {
             ...taxes.map((t, i) => [t + ' (' + r.tax.rates[i] + '%)', r.tax.amounts[i]]),
             ['Total tax', r.tax.inclusive - r.tax.taxable, 'sum'],
             ['Total including tax', r.tax.inclusive, 'gross'],
-            ['Discount (' + r.tax.percent + '%)', -r.tax.discount, 'saving'],
+            ...(r.k === 'purchase' || r.tax.discount ? [['Discount (' + r.tax.percent + '%)', -r.tax.discount, 'saving']] : []),
             ['Round off', r.tax.round],
             ['Final total', r.total, 'final'],
           ]
@@ -984,7 +984,7 @@ function taxPanel() {
     '</div><div class=figure><output id="out' +
     id +
     '"></output>' +
-    (id === 'taxable' || id === 'netvalue' || id === 'rounding' || /^tax[0-2]$/.test(id)
+    (id === 'taxable' || (one('purchase') && ['netvalue', 'rounding'].includes(id)) || /^tax[0-2]$/.test(id)
       ? box(id, name, 0)
       : '') +
     '</div></div>';
@@ -1003,8 +1003,8 @@ function taxPanel() {
       .join('') +
     line('Total tax', 'sumtax', '', 'sum') +
     line('Total including tax', 'gross', '', 'gross') +
-    line('Discount', 'saving', box('discount', 'Discount percentage', 0, true), 'saving') +
-    line('Round off', 'rounding', '', 'rounding') +
+    (one('purchase') ? line('Discount', 'saving', box('discount', 'Discount percentage', 0, true), 'saving') : '') +
+    line(one('purchase') ? 'Round off' : 'Round off (paise deducted)', 'rounding', '', 'rounding') +
     '<div id=notice></div>' +
     line('Final total', 'netvalue', '', 'final') +
     '<div id=amount></div></section>'
@@ -1022,6 +1022,7 @@ function taxEdit(el) {
   let id = el.id;
   if (id.startsWith('rate')) delete $('#tax' + id.slice(-1)).dataset.fixed;
   else if (id !== 'discount') el.dataset.fixed = 'yes';
+  if (!one('purchase')) return;
   if (id !== 'netvalue') delete $('#netvalue').dataset.fixed;
   if (id === 'netvalue') delete $('#rounding').dataset.fixed;
 }
@@ -1034,29 +1035,30 @@ function calculateTax() {
     return cents(+el.value);
   }
   const base = cents(sub);
-  $('#discount').max = 100;
+  const purchase = one('purchase');
+  if (purchase) $('#discount').max = 100;
   let taxable = assign('taxable', Math.max(0, base));
   let rates = taxes.map((_, i) => N('rate' + i));
   let amounts = rates.map((r, i) => assign('tax' + i, Math.round((taxable * r) / 100 + 1e-8)));
   let sum = amounts.reduce((a, b) => a + b, 0),
     gross = taxable + sum;
-  const percent = N('discount'),
+  const percent = purchase ? N('discount') : 0,
     saving = Math.round((gross * percent) / 100 + 1e-8),
     inclusive = gross;
   discount = saving / 100;
   gross -= saving;
-  let target = $('#netvalue').dataset.fixed;
-  let round = assign(
-    'rounding',
-    target ? cents(N('netvalue')) - gross : Math.round(gross / 100) * 100 - gross,
-  );
-  total = assign('netvalue', gross + round) / 100;
+  // Work in integer paise. Customer invoices can only lose the fractional rupee.
+  const target = purchase && $('#netvalue').dataset.fixed;
+  const round = purchase
+    ? assign('rounding', target ? cents(N('netvalue')) - gross : Math.round(gross / 100) * 100 - gross)
+    : -(gross % 100);
+  total = (purchase ? assign('netvalue', gross + round) : gross + round) / 100;
   let output = (id, v, sign = '') => ($('#out' + id).textContent = sign + money(Math.abs(v) / 100));
   output('taxable', taxable);
   amounts.forEach((v, i) => output('tax' + i, v));
   output('sumtax', sum, sum ? '+ ' : '');
   output('gross', inclusive);
-  output('saving', saving, saving ? '− ' : '');
+  if (purchase) output('saving', saving, saving ? '− ' : '');
   output('rounding', round, round < 0 ? '− ' : round ? '+ ' : '');
   output('netvalue', cents(total), total < 0 ? '− ' : '');
   breakdown = {
