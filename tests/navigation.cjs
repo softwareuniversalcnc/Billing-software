@@ -12,7 +12,25 @@ const attach = require('./api-fixture.cjs');
       const errors = [];
       p.on('pageerror', e => errors.push(e.message));
       const go = await attach(p);
-      await go('orders');
+      for (const key of ['jobs','out','purchase','store','orders']) {
+        await go(key);
+        const layout = await p.locator('#entry').evaluate(entry => {
+          const rect = el => el.getBoundingClientRect();
+          const button = rect(entry.querySelector('[data-action^="addLine"]'));
+          const unit = rect(entry.querySelector('#unit'));
+          const fields = [...entry.querySelectorAll('.grid input, .grid select')].filter(el => rect(el).width);
+          const above = entry.querySelector('.massGrid') || entry.querySelector('.grid');
+          return {
+            gap: button.top - rect(above).bottom,
+            offset: Math.abs(button.right - rect(entry).right),
+            centres: Math.abs(button.top + button.height/2 - unit.top - unit.height/2),
+            heights: [...new Set(fields.map(el => rect(el).height))],
+          };
+        });
+        assert(layout.gap >= 12 && layout.offset <= 1 && layout.centres <= 1,
+          JSON.stringify({width, page:key, layout}));
+        assert.equal(layout.heights.length, 1, key);
+      }
       await p.fill('#po', 'PO-325');
       let documents = 0;
       p.on('request', r => { if (r.resourceType() === 'document') documents++; });

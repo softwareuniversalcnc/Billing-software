@@ -159,3 +159,52 @@
   .welcome > div span {margin:0;padding:0;border:none}
   .welcome::after {background-size:44% auto}
 }
+
+/* Keep item actions clear of the last field, even without job figures. */
+@media screen {
+  #entry > .row {
+    margin-top:16px;
+    gap:12px;
+    align-items:center;
+  }
+  #entry > .row #unit {font-weight:600; margin-right:auto}
+  #entry > .row button.link {
+    width:auto;
+    min-height:44px;
+    margin:0;
+    padding:10px 16px;
+    border:1px solid #f3ba92;
+    border-radius:8px;
+    white-space:nowrap;
+  }
+  #entry > .row button.link:hover {background:#ffe2ca}
+  #body :is(.extra,.materialRow) > .grid {margin-top:0}
+  #body :is(.extra,.materialRow) > button.link {margin:14px 0 0 auto; padding-inline:12px}
+  .massGrid > div {display:grid; grid-template-rows:1fr auto; min-width:0}
+  main form .grid > label {min-width:0}
+  main form .grid > label.phoneChoice :is(select,.phoneValue) {min-height:48px}
+  main form .grid > label :is(input:not([type=checkbox]),select:not(.phoneChoice select)) {
+    height:48px;
+    min-width:0;
+    max-width:100%;
+  }
+  .filterDates label {gap:0}
+  .filterDates input[type=date] {margin-top:6px}
+  .filterFields .findBox button, .grid .findBox button {top:50%; transform:translateY(-50%)}
+}
+@media screen and (min-width:701px) {
+  main form section:has(.grid > label:nth-child(4)) {container-type:inline-size}
+  main form .grid:not(:has(#yearHint)) {align-items:end}
+  main form .grid:has(> label:nth-child(4):last-child, > label:nth-child(8):last-child) {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  @container (max-width:767px) {
+    main form .grid:has(> label:nth-child(4):last-child, > label:nth-child(8):last-child) {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+  }
+}
+@media screen and (max-width:700px), screen and (pointer:coarse) and (max-width:930px) and (max-height:500px) {
+  #entry > .row button.link {min-width:48%; min-height:46px}
+  main form .grid:has(> label:nth-child(4):last-child, > label:nth-child(8):last-child) {grid-template-columns:minmax(0,1fr)}
+}
