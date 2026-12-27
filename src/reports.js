@@ -473,9 +473,18 @@ function render() {
 }
 function reportTable(rows, screen = false) {
   const { headers } = model;
+  const amountColumn = (i) => screen && mode <= 3 && i >= 4 && headers[i] !== 'GSTIN';
+  function cell(value, i) {
+    if (typeof value === 'number') return money(value);
+    const text = esc(value);
+    if (screen && headers[i] === 'Account') {
+      return '<span>' + text.replace(/ · (Customer|Supplier)$/, '<small class="accountRole">$1</small>') + '</span>';
+    }
+    return text;
+  }
   return (
     '<table class=register><thead><tr>' +
-    headers.map((h) => '<th>' + esc(h) + '</th>').join('') +
+    headers.map((h, i) => (amountColumn(i) ? '<th class="numeric">' : '<th>') + esc(h) + '</th>').join('') +
     '</tr></thead><tbody>' +
     rows
       .map(
@@ -489,9 +498,9 @@ function reportTable(rows, screen = false) {
                 '<td data-title="' +
                 esc(headers[i]) +
                 '" class="' +
-                (typeof v === 'number' ? 'numeric' : '') +
+                (typeof v === 'number' || amountColumn(i) ? 'numeric' : '') +
                 '">' +
-                (typeof v === 'number' ? money(v) : esc(v)) +
+                cell(v, i) +
                 '</td>',
             )
             .join('') +

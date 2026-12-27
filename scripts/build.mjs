@@ -17,7 +17,7 @@ write(
 );
 write(
   'dist/application.css',
-  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits'], 'css'),
+  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits', 'typography'], 'css'),
 );
 for (const { path, title } of screens) {
   const root = 'dist/' + path;
