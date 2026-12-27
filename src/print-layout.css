@@ -37,15 +37,16 @@
 .chequeControls .offsets { display:flex; align-items:end; gap:10px; flex-wrap:wrap; }
 .chequeControls label { min-width:0; flex:1 0 110px; }
 #chequeWarning { color:#a62e0b; }
-.chequeFrame { width:100%; max-width:202mm; aspect-ratio:202/92; margin:18px auto; overflow:hidden; }
-.leaf { width:202mm; height:92mm; position:relative; color:black; font:bold 11pt Arial,sans-serif; }
+.chequeFrame { width:100%; max-width:203.2mm; aspect-ratio:203.2/93.1333; margin:18px auto; overflow:hidden; }
+/* Detached 8 × 3⅔ inch leaf. Box positions follow the Indian Bank sample. */
+.leaf { width:203.2mm; height:93.1333mm; position:relative; color:black; font:bold 11pt Arial,sans-serif; }
 .chequeInk { position:absolute; inset:0; }
 .chequeInk > div { position:absolute; white-space:nowrap; line-height:5mm; }
-.chequeDigits { top:7mm; left:150.3mm; width:44.4mm; display:grid; grid-template-columns:repeat(8,1fr); text-align:center; font-size:12pt; }
-.payee { left:17mm; top:19.8mm; width:135mm; }
-.wordsFirst { left:31mm; top:28mm; width:112mm; }
-.wordsLast { left:9mm; top:36.3mm; width:120mm; }
-.chequeAmount { left:156mm; top:34.3mm; width:37mm; text-align:center; }
+.chequeDigits { top:7.15mm; left:151.25mm; width:44.6mm; display:grid; grid-template-columns:repeat(8,1fr); text-align:center; font-size:12pt; }
+.payee { left:17mm; top:20mm; width:135mm; }
+.wordsFirst { left:31mm; top:28.35mm; width:112mm; }
+.wordsLast { left:9mm; top:36.7mm; width:120mm; }
+.chequeAmount { left:157.8mm; top:34.65mm; width:37mm; text-align:center; }
 @media screen {
   .leaf { transform:scale(var(--fit,1)); transform-origin:top left; background:#edf7f6; box-shadow:inset 0 0 0 1px #91b9b5; }
   .leaf::before, .leaf::after { position:absolute; left:7mm; font:10pt Arial; color:#45625f; }
@@ -54,13 +55,13 @@
   .chequeDigits, .chequeAmount { outline:1px solid #91b9b5; }
   .payee,.wordsFirst,.wordsLast { border-bottom:1px solid #91b9b5; }
 }
-@page cheque { size:202mm 92mm; margin:0; }
+@page cheque { size:203.2mm 93.1333mm; margin:0; }
 @media print {
   dialog.printing .sheet.tradeSheet { width:192mm; zoom:1!important; }
   html:has(.chequeDialog[open]), body:has(.chequeDialog[open]), dialog.chequeDialog[open] { page:cheque; }
   .chequeDialog .chequeControls { padding:0; margin:0; border:none; box-shadow:none; border-radius:0; }
   .chequeDialog .chequeControls > :not(.chequeFrame), .invalidCheque .chequeFrame { display:none!important; }
-  .chequeDialog .chequeFrame { width:202mm; height:91.5mm; margin:0; }
+  .chequeDialog .chequeFrame { width:203.2mm; height:92.8mm; margin:0; }
 }
 
 /* Fit the preview without reflowing the print-size rows at phone widths. */

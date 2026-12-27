@@ -42,6 +42,8 @@ async function check(browser,width) {
     const cheque=kind==='payment';
     await p.waitForSelector(cheque?'#printCheque':'.sheet');
     if(cheque){
+      const leaf=await p.locator('.leaf').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
+      assert.deepEqual(leaf,[768,352]);
       assert.equal(await p.textContent('.chequeDigits'),'05012027');
       assert.equal(await p.innerText('.chequeAmount'),'1,03,405.75');
       assert.match(await p.textContent('.chequeInk'),/Seventy Five Paise Only/);

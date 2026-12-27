@@ -9,7 +9,7 @@ function chequePreview(r,saved) {
     ${f.cheque ? '<br>Cheque no.　'+esc(f.cheque) : ''}</p>
     ${table('Bill | Amount paid',r.picked.map(x=>[esc(x.item),money(x.q)]))}
     <h2>Print on an Indian Bank cheque</h2>
-    <p>Use a 202 × 92 mm sheet, landscape, at 100% scale. Turn off margins, headers and footers.
+    <p>Use a 203.2 × 93.13 mm detached cheque leaf, landscape, at 100% scale. Turn off margins, headers and footers.
     Test on plain paper cut to size and compare it with your cheque before printing. Only the filled fields will print.</p>
     <div class=chequeFrame><div class=leaf><div class=chequeInk>
       <div class=chequeDigits>${[...digits].map(n=>'<span>'+n+'</span>').join('')}</div>
@@ -78,7 +78,7 @@ function chequePreview(r,saved) {
   $('#resetOffset').onclick=()=>{fields.forEach(el=>el.value=0);position();};
   printButton.onclick=()=>window.print();
   const frame=dlg.querySelector('.chequeFrame');
-  const scale=()=>frame.querySelector('.leaf').style.setProperty('--fit',Math.min(1,frame.clientWidth*25.4/(202*96)));
+  const scale=()=>frame.querySelector('.leaf').style.setProperty('--fit',Math.min(1,frame.clientWidth*25.4/(203.2*96)));
   const observer=new ResizeObserver(scale);
   observer.observe(frame);
   scale();
