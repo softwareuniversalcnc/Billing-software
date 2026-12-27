@@ -109,3 +109,16 @@ body small.limitError {
     gap: 0;
   }
 }
+
+/* Keep the accessible description without resizing billing rows. */
+form.billing td small.limitError {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+form.billing td button[data-action^="toggleRow"] { min-width: 82px }

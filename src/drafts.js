@@ -34,6 +34,7 @@
         order: d.log[updating]?.id,
         source: sel?.key,
         keys: src.map(x => x.key),
+        added: one('sales') ? src.filter((x,i) => $('#b' + i)?.dataset.added).map(x => x.key) : undefined,
         groups: [...new Set(src.map(x => x.originId))],
         extra: all('.extra').map(rowFields),
         materials: $('#materials') ? all('.materialRow').map(rowFields) : null,
@@ -121,6 +122,11 @@
       const el = document.getElementById(name);
       if (!el?.closest('main form')) { review = true; continue; }
       assign(el,v);
+      if (one('sales') && match?.[1] === 'b') {
+        // Older drafts included every nonzero quantity automatically.
+        if (saved.added ? saved.added.includes(saved.keys[match[2]]) : +v > 0) el.dataset.added = 'yes';
+        else delete el.dataset.added;
+      }
       if (id === 'item') el.onchange?.();
       if (saved.fixed.includes(id)) el.dataset.fixed = 'yes';
       if (el.hasAttribute('data-dc') && v) el.closest('section').style.background = '#edf9f4';

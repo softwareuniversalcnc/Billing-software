@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 const screens = JSON.parse(await readFile('src/screens.json', 'utf8'));
 test('only production routes and public assets are published', async () => {
-  assert.equal(new Set(screens.map((s) => s.path)).size, 19);
+  assert.equal(new Set(screens.map((s) => s.path)).size, 20);
   const expected = [
     'chevron.svg',
     'index.html',
@@ -25,7 +25,7 @@ test('only production routes and public assets are published', async () => {
     const code = await readFile('dist/application.js', 'utf8');
     assert.doesNotMatch(
       code,
-      /sampleBook|sampleMode|mockups|localStorage|sessionStorage|TURSO_|Kaveri Engineering|Vega Motors|practice=|Demo copy/i,
+      /resetBook|Sample data|sampleBook|sampleMode|mockups|localStorage|sessionStorage|TURSO_|Kaveri Engineering|Vega Motors|practice=|Demo copy/i,
     );
     const html = await readFile('dist/' + path + '/index.html', 'utf8');
     assert.match(html, /form hidden/);

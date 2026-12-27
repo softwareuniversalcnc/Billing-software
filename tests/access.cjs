@@ -48,7 +48,8 @@ const screens = require('../src/screens.json');
       status = 200;
       await p.fill('[name=password]', 'test-fixture');
       await p.click('form button');
-      await p.waitForSelector('.setup a');
+      await p.waitForSelector('#overview');
+      assert.deepEqual(await p.locator('.metric strong').allTextContents(), Array(4).fill('₹0'));
       const requests = [];
       p.on('request', req => requests.push(new URL(req.url()).pathname));
       for (const screen of screens) {

@@ -5,7 +5,7 @@ const screens = require('../src/screens.json');
 const policy = fs
   .readFileSync(path.join(root, 'netlify.toml'), 'utf8')
   .match(/Content-Security-Policy = "(.+)"/)[1];
-module.exports = async (page) => {
+module.exports = async (page, sharedBackend) => {
   // Keep the existing browser assertions scoped to the currently mounted screen.
   await page.addInitScript(() => {
     for (const key of ['d','src','picked','party','total','revision','types','mode','model','excel','signOut']) {
@@ -16,7 +16,7 @@ module.exports = async (page) => {
   const data = Function(
     fs.readFileSync(path.join(root, 'mockups/example.js'), 'utf8') + ';return sampleRecords()',
   )();
-  const backend = process.argv.includes('--database') ? await require('./db-fixture.cjs')(data, page) : null;
+  const backend = sharedBackend || (process.argv.includes('--database') ? await require('./db-fixture.cjs')(data, page) : null);
   await page.route('https://billing.test/**', (route) => {
     const req = route.request(),
       url = new URL(req.url());
@@ -40,8 +40,10 @@ module.exports = async (page) => {
     const file = path.join(root, 'dist', url.pathname + (url.pathname.endsWith('/') ? 'index.html' : ''));
     return route.fulfill({ path: file, headers: { 'Content-Security-Policy': policy } });
   });
-  return async (key) => {
+  const go = async (key) => {
     await page.goto('https://billing.test/' + screens.find((s) => s.key === key).path + '/');
     await page.waitForFunction(() => !!document.querySelector('#phoneBar'));
   };
+  go.backend = backend;
+  return go;
 };

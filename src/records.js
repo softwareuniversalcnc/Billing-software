@@ -1,6 +1,7 @@
 function listen(node, type, handler, capture = false) {
   node.addEventListener(type, handler, { capture, signal });
 }
+const signOut = endSession;
 let { data: snapshot, revision } = window.billingState;
 let d = structuredClone(snapshot);
 let saving = false;
@@ -92,6 +93,7 @@ async function persist() {
     revision = result.revision;
     snapshot = structuredClone(d);
     window.billingState = { data: snapshot, revision };
+    changesChannel?.postMessage(revision);
     return true;
   } catch {
     d = structuredClone(snapshot);
@@ -102,18 +104,6 @@ async function persist() {
     saving = false;
   }
 }
-async function signOut() {
-  if (!confirm('Sign out and discard any unsaved changes?')) return;
-  try {
-    const response = await fetch('/api/session', { method: 'DELETE' });
-    if (!response.ok && response.status !== 401) throw Error();
-    try { draftStore.clearAll(); } catch { /* Browser storage disabled. */ }
-    location.replace('/');
-  } catch {
-    alert('Sign out failed. Check your connection and try again.');
-  }
-}
-
 async function fetchLatestWorkspace() {
   const response = await fetch('/api/workspace', {
     cache: 'no-store', signal: AbortSignal.timeout(15000),

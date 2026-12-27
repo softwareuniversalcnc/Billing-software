@@ -131,5 +131,12 @@
     "group": "",
     "description": "",
     "path": "settings"
+  },
+  {
+    "key": "home",
+    "title": "Dashboard",
+    "group": "",
+    "description": "",
+    "path": "dashboard"
   }
 ]

@@ -48,6 +48,7 @@ $('header').innerHTML =
     )
     .join('') +
   '</nav><small><button type="button" data-action="logout">Sign out</button></small>';
+$('nav').insertAdjacentHTML('afterbegin', '<a href="/dashboard/"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Dashboard</a>');
 $('nav').insertAdjacentHTML('beforeend', '<a href="/reports/">' + icon(5) + 'Reports</a>');
 $('nav').insertAdjacentHTML('beforeend', '<a href="/settings/">' + icon(3) + 'Settings</a>');
 if (k === 'settings') {
@@ -55,7 +56,7 @@ if (k === 'settings') {
   $('nav a:last-child').classList.add('on');
 }
 const menu = P.map(([key, t, g], j) => ({ key, t, g, j })).filter(
-  (o) => o.j < 5 == master && !['reports', 'settings'].includes(o.key),
+  (o) => o.j < 5 == master && !['reports', 'settings', 'home'].includes(o.key),
 );
 $('aside').innerHTML = menu
   .map(
@@ -416,6 +417,11 @@ function start() {
   }
   if (d.last && names(supplier ? 'suppliers' : 'customers').includes(d.last) && !one('store', 'opening'))
     $('#who').value = d.last;
+  if (history.state?.dashboard && one('invoice', 'returns')) {
+    const pending = d.sources.filter(x => x.k === k && x.q > (d.used[x.key] || 0) &&
+      (k !== 'returns' || x.ref.endsWith('Scrap')));
+    if (pending.length && !pending.some(x => x.party === $('#who').value)) $('#who').value = pending[0].party;
+  }
   $('#who').onchange = () => {
     if (picked.length && flow && !confirm('Switch customer and clear this draft?')) {
       $('#who').value = party;

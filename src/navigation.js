@@ -14,6 +14,12 @@ function showScreen(sync = true) {
   document.body.innerHTML =
     '<header></header><div id="layout"><aside></aside><main></main></div><dialog></dialog>';
   target = location.pathname.split('/')[1];
+  if (key === 'home') {
+    document.body.className = 'dashboard';
+    activeScreen = mountDashboard(signal);
+    if (sync && !document.hidden) activeScreen.sync();
+    return;
+  }
   activeScreen = mountScreen(key, signal);
   const aside = document.querySelector('aside');
   aside.scrollTop = scroll;
@@ -52,4 +58,22 @@ document.addEventListener('visibilitychange', () => {
     away = false;
     activeScreen?.sync();
   }
+});
+
+async function endSession() {
+  if (!confirm('Sign out and discard any unsaved changes?')) return;
+  try {
+    const response = await fetch('/api/session', { method: 'DELETE' });
+    if (!response.ok && response.status !== 401) throw Error();
+    try { draftStore.clearAll(); } catch { /* Browser storage disabled. */ }
+    location.replace('/');
+  } catch {
+    alert('Sign out failed. Check your connection and try again.');
+  }
+}
+
+
+const changesChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ua.saved') : null;
+changesChannel?.addEventListener('message', () => {
+  if (!document.hidden && activeScreen?.key === 'home') activeScreen.sync();
 });

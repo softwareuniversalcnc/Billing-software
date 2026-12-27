@@ -35,6 +35,7 @@ function billRows() {
         })
         .join('')
     : table(
+        one('sales') ? 'Order & item|Quantity for now|Pending|Add to bill' :
         'Order & item|Available|' +
           (delivery ? 'Deliver (Nos)' : 'Quantity now') +
           (delivery ? '|Weight (kg)' : '') +
@@ -53,8 +54,8 @@ function billRows() {
             esc(x.process) +
             (one('returns') ? '' : ' · ' + money(x.r) + ' / ' + esc(x.u)) +
             '</small>',
-          x.left + ' ' + esc(x.u) + '<br><small>of ' + x.q + '</small>',
-          '<input aria-label="Quantity now ' +
+          ...(one('sales') ? [] : [x.left + ' ' + esc(x.u) + '<br><small>of ' + x.q + '</small>']),
+          '<input aria-label="' + (one('sales') ? 'Quantity for now · ' + esc(x.item) + ' · ' : 'Quantity now ') +
             i +
             '" id=b' +
             i +
@@ -88,6 +89,8 @@ function billRows() {
     '<p class="instruction">' +
       (invoice
         ? 'Select a DC to include all its items. Only labour is charged.'
+        : one('sales')
+          ? 'Enter a quantity, then select Add. Pending shows how much of the order will remain. You can edit added quantities here.'
         : 'Enter a quantity to add it to this draft. Change it here any time before saving.') +
       '</p>' +
       (src.length
@@ -108,7 +111,17 @@ function billRows() {
 }
 function toggleRow(i) {
   let el = $('#b' + i);
-  if (+el.value) {
+  if (one('sales') && !el.dataset.added) {
+    const issue = el.dataset.limitError || inputIssue(el);
+    if (issue || !(+el.value > 0)) {
+      el.focus();
+      return warnEntry(issue || 'Enter a quantity before adding this item.', el);
+    }
+    hideWarning();
+    el.dataset.added = 'yes';
+  } else if (+el.value || el.dataset.added) {
+    delete el.dataset.added;
+    clearError(el);
     el.value = '';
     if ($('#w' + i)) $('#w' + i).value = '';
   } else el.focus();
@@ -150,9 +163,11 @@ function draft() {
   let list = src.flatMap((x, i) => {
     let q = one('invoice') ? ($('#dc' + refs.indexOf(x.originId)).checked ? x.left : 0) : N('b' + i);
     if (!one('invoice')) {
-      $('#l' + i).textContent = +(x.left - q).toFixed(4) + ' ' + x.u;
-      $('#t' + i).textContent = q ? 'Remove' : 'Add';
-      $('#t' + i).closest('tr').style.background = q ? '#effaf6' : '';
+      const added = one('sales') ? $('#b' + i).dataset.added : q;
+      $('#l' + i).textContent = q > x.left || q < 0 ? '—' : +(x.left - q).toFixed(6) + ' ' + x.u;
+      $('#t' + i).textContent = added ? 'Remove' : 'Add';
+      $('#t' + i).closest('tr').style.background = added ? '#effaf6' : '';
+      if (!added) return [];
       if ($('#w' + i)) {
         $('#w' + i).required = q > 0;
         $('#w' + i).min = q > 0 ? '0.001' : '0';
@@ -170,6 +185,7 @@ function draft() {
     (one('invoice')
       ? new Set(list.map((x) => x.originId)).size +
         (new Set(list.map((x) => x.originId)).size === 1 ? ' DC selected' : ' DCs selected')
+      : one('sales') ? list.length + (list.length === 1 ? ' item on this bill' : ' items on this bill')
       : list.length + (list.length === 1 ? ' item in this draft' : ' items in this draft')) +
     '</b>' +
     list

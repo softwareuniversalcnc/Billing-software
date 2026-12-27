@@ -777,6 +777,17 @@ async function excel() {
 if (k === 'reports') {
   listen(window, 'hashchange', boot);
   boot();
+  const filter = history.state?.dashboard;
+  if (filter) {
+    if (filter.role) all('.accountChoice button').find(b => b.textContent === filter.role)?.click();
+    if (filter.pending && $('#state')) $('#state').value = 'Pending';
+    if (filter.month) {
+      const [year, month] = filter.month.split('-').map(Number);
+      $('#from').value = filter.month + '-01';
+      $('#to').value = filter.month + '-' + new Date(year, month, 0).getDate();
+    }
+    render();
+  }
 }
 
 async function refreshReport(update) {

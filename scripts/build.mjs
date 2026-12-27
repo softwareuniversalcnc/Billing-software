@@ -17,7 +17,7 @@ write(
 );
 write(
   'dist/application.css',
-  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits', 'typography'], 'css'),
+  combine(['workspace', 'documents', 'responsive', 'filters', 'reports', 'limits', 'typography', 'dashboard'], 'css'),
 );
 for (const { path, title } of screens) {
   const root = 'dist/' + path;
@@ -27,6 +27,7 @@ for (const { path, title } of screens) {
 const app = [
   'const pages = ' + JSON.stringify(pages) + ', paths = ' + JSON.stringify(paths),
   source('navigation.js'),
+  source('dashboard.js'),
   'function mountScreen(k, signal) {',
   'const route = key => paths[key]',
   combine(['records', 'workspace', 'documents', 'printing', 'unused-material', 'limits', 'actions'], 'js'),

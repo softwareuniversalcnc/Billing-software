@@ -78,7 +78,10 @@
       page.focus();
     }
   }
-  const transactions = action('Transactions', 1, () => switchTab('transactions', 'sales'));
+  const home = action('Home', 0, () => navigateTo(paths.home));
+  home.querySelector('path').setAttribute('d', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z');
+  bar.append(home);
+  const transactions = action('Entries', 1, () => switchTab('transactions', 'sales'));
   const mastersBtn = action('Masters', 0, () => switchTab('masters', 'items'));
   if (!isSettings && !isReport) (master ? mastersBtn : transactions).className = 'active';
   bar.append(transactions, mastersBtn);

@@ -1,3 +1,8 @@
+const recentId = history.state?.dashboard?.id;
+if (recentId) {
+  const record = d.log.find(r => r.id === recentId && r.k === k);
+  if (record) preview(record, true);
+}
 let interacted = false, checking;
 for (const type of ['input', 'change', 'pointerdown', 'keydown', 'focusin']) {
   listen(main, type, () => { interacted = true; }, true);

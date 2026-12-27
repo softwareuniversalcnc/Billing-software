@@ -8,7 +8,7 @@ retry.onclick = () => location.reload();
 const onScreen = routes.has(target);
 const draftPrefix = 'ua.draft.1.';
 const draftStore = {
-  read: () => JSON.parse(sessionStorage.getItem(draftPrefix + target)),
+  read: (path = target) => JSON.parse(sessionStorage.getItem(draftPrefix + path)),
   write: (draft) => sessionStorage.setItem(draftPrefix + target, JSON.stringify(draft)),
   clear: () => sessionStorage.removeItem(draftPrefix + target),
   clearAll() {
@@ -73,7 +73,7 @@ async function connect(credentials) {
       return;
     }
     if (!response.ok || (!direct && (await response.json()).authenticated !== true)) throw Error();
-    if (!routes.has(target)) return location.replace('/sales-invoice/');
+    if (!routes.has(target)) return location.replace('/dashboard/');
     const result = direct ? response : await fetch('/api/workspace', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     if (!result.ok) throw Error();
     const { data, revision } = await result.json();

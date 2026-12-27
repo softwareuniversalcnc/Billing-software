@@ -142,6 +142,17 @@ const { chromium } = require('playwright'),
       } else await go('sales');
       await pick('who', c);
       await fill('b0', 20);
+      if (production) {
+        assert.equal(await p.innerText('#l0'), '80 Nos');
+        assert.equal(await p.locator('#draft .draftLine').count(), 0);
+        assert(await p.isDisabled('form footer .primary'));
+        await click('#t0');
+        assert.equal(await p.locator('#draft .draftLine').count(), 1);
+        await click('#t0');
+        assert.equal(await p.innerText('#l0'), '100 Nos');
+        await fill('b0', 20);
+        await click('#t0');
+      }
       await fill('b0', 40);
       await fill('discount', 10);
       await save('INV-0004', 4248);
@@ -267,6 +278,7 @@ const { chromium } = require('playwright'),
       await fill('b0', 61);
       assert(!(await p.evaluate(() => document.querySelector('form').checkValidity())));
       await fill('b0', 60);
+      if (production) await click('#t0');
       await fill('date', '2027-04-01');
       await save('INV-0001', 7080);
       await go('sales');

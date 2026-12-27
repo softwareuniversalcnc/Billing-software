@@ -78,7 +78,11 @@ async function run(browser, width) {
   assert.equal((await save()).picked[0].q, 1.5);
   await go('sales');
   const ix = await p.evaluate(() => src.findIndex((x) => x.left === 700));
+  const rowSize = () => p.locator('#b' + ix).evaluate(input =>
+    [...input.closest('tr').cells].map(cell => [cell.offsetWidth, cell.offsetHeight]));
+  const beforeError = await rowSize();
   await reject('b' + ix, 701, /700 Nos remaining/);
+  assert.deepEqual(await rowSize(), beforeError, 'warning must not resize the order row');
   await fill('b' + ix, 700);
   await reject('discount', 101, /100%/);
   await go('out');

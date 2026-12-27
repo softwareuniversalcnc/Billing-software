@@ -14,6 +14,7 @@ const attach = require('./api-fixture.cjs');
       await p.fill('#f0', 'Unfinished customer');
       await go('sales');
       await p.fill('#b0', '12');
+      await p.click('#t0');
       await p.click('#taxPanel [data-action^=toggleAmounts]');
       await p.fill('#tax0', '56');
       await p.locator('form details summary').click();
@@ -63,6 +64,7 @@ const attach = require('./api-fixture.cjs');
           await p.fill('#a0', '5');
         } else {
           await p.fill('#b0', '3');
+          if (key === 'sales') await p.click('#t0');
           if (key === 'delivery') await p.fill('#w0', '2');
         }
         const before = await p.evaluate(() => picked);
@@ -90,7 +92,7 @@ const attach = require('./api-fixture.cjs');
       await go('settings');
       assert.equal(await p.inputValue('#co0'), 'Office draft');
       await p.evaluate(() => signOut());
-      await p.waitForURL('**/sales-invoice/');
+      await p.waitForURL('**/dashboard/');
       assert.equal(await p.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('ua.draft.')).length), 0);
       console.log(width, 'draft navigation, clear and sign out passed');
       await p.close();

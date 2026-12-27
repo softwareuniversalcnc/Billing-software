@@ -144,6 +144,15 @@ function validDocument() {
     const issue = field.dataset.limitError || inputIssue(field);
     if (issue) return rejectEntry(field, issue);
   }
+  if (one('sales')) {
+    for (const [i, item] of src.entries()) {
+      const field = $('#b' + i);
+      if (+field.value > 0 && !field.dataset.added)
+        return warnEntry('Select Add for ' + item.item + ' or clear its quantity before saving.', field);
+      if (field.dataset.added && !(+field.value > 0))
+        return warnEntry('Enter a quantity for ' + item.item + ' or select Remove.', field);
+    }
+  }
   const seen = new Set();
   const parents = {
     sales: 'orders',

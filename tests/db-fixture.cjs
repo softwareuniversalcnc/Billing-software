@@ -95,7 +95,7 @@ module.exports = async (data, page) => {
   return async (route) => {
     const req = route.request();
     const response = await call(
-      new URL(req.url()).pathname.slice(5),
+      new URL(req.url()).pathname.slice(5) + new URL(req.url()).search,
       req.method(),
       req.postData() || undefined,
     );

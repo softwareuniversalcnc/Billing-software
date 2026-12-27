@@ -49,7 +49,7 @@ const attach = require('./api-fixture.cjs');
       await p.fill('#co0', 'Office');
       await tab('items', 'Masters');
       await p.fill('#f0', 'Turned part');
-      await tab('sales-invoice', 'Transactions');
+      await tab('sales-invoice', 'Entries');
       assert.equal(await p.inputValue('#b0'), '21');
       for (let i = 0; i < 3; i++) {
         await menu('jobs', 'job-orders');
