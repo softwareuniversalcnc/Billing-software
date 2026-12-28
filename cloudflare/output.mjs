@@ -17,7 +17,7 @@ await writeAssets({ root, sourceDirectory: root + '/.cloudflare/assets' });
 await writeWorkerConfig({
   root,
   config: {
-    name: 'universal-cnc-staging',
+    name: 'universal-cnc',
     compatibilityDate: '2026-12-01',
     compatibilityFlags: ['nodejs_compat'],
     workersDev: true, previewUrls: false,
