@@ -1,4 +1,5 @@
 import { materialBook, changeJobStatus } from '../src/materials.mjs';
+import { nextSerial } from '../src/numbering.mjs';
 import { jobUpdate } from '../src/job-update.mjs';
 import { randomUUID } from 'node:crypto';
 const prefixes = {
@@ -263,12 +264,12 @@ async function documentChanges(tx, record, masters, prefs, commands) {
       .filter((m) => m.kind === 'items')
       .map((m) => [m.name, { id: m.id, values: JSON.parse(m.details) }]),
   );
-  const [previous, next, links] = await tx.batch([
+  const [previous, latest, links] = await tx.batch([
     sql(
       'SELECT *, EXISTS(SELECT 1 FROM sources s JOIN document_lines l ON l.source_key=s.key WHERE s.document_id=documents.id) consumed FROM documents WHERE id=?',
       id,
     ),
-    sql('SELECT coalesce(max(serial),0)+1 n FROM documents WHERE fy=? AND series=?', fy, series),
+    sql('SELECT coalesce(max(serial),0) last_serial FROM documents WHERE fy=? AND series=?', fy, series),
     sql(
       'SELECT b.* FROM balances b JOIN documents d ON d.id=b.document_id WHERE d.party_id=? AND target=? AND remaining_micro>0',
       party?.id ?? null,
@@ -300,7 +301,7 @@ async function documentChanges(tx, record, masters, prefs, commands) {
       sql('DELETE FROM documents WHERE id=?', id),
     );
   }
-  const serial = prior?.serial ?? next.rows[0].n;
+  const serial = prior?.serial ?? nextSerial(series, fy, latest.rows[0].last_serial);
   if (r.fy !== fy || f.no !== series + '-' + String(serial).padStart(4, '0')) throw new Conflict();
   r.co = prefs.co;
   r.person = party ? JSON.parse(party.details) : undefined;

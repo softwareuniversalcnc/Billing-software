@@ -87,3 +87,14 @@ test('workspace reads and writes require a valid active session', async () => {
     assert.equal((await db.execute('SELECT revision FROM workspace')).rows[0].revision,0);
   } finally { db.close(); }
 });
+
+test('only FY 2026-27 invoices continue from the pre-launch series', async () => {
+  const { nextSerial } = await import('../src/numbering.mjs');
+  for (const last of [0, 3, 232]) assert.equal(nextSerial('INV', '2026-27', last), 233);
+  for (const last of [233, 260, 9999]) assert.equal(nextSerial('INV', '2026-27', last), last + 1);
+  for (const fy of ['2025-26', '2027-28', '2028-29']) assert.equal(nextSerial('INV', fy, 0), 1);
+  for (const series of ['SO','DC','JO','OB','SDCOUT','SDCIN','PUR','PAY','COL','ST']) {
+    assert.equal(nextSerial(series, '2026-27', 0), 1);
+    assert.equal(nextSerial(series, '2026-27', 4), 5);
+  }
+});

@@ -31,6 +31,7 @@ const app = [
   source('navigation.js'),
   source('dashboard.js'),
   'function mountScreen(k, signal) {',
+  source('numbering.mjs').replace('export function', 'function'),
   'const route = key => paths[key]',
   combine(['records', 'workspace', 'documents', 'job-status', 'printing', 'print-layout', 'cheque', 'unused-material', 'limits', 'actions'], 'js'),
   "if (k === 'reports') document.body.classList.add('reporting')",

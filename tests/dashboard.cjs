@@ -67,7 +67,7 @@ const attach = require('./api-fixture.cjs');
     await mobile.click('form footer .primary');
     await mobile.waitForSelector('dialog[open]');
     await desktop.waitForFunction(() => document.querySelector('.unbilled strong').textContent==='₹0',null,{timeout:18000});
-    assert.equal(await desktop.locator('button.record b').first().innerText(),'INV-0004');
+    assert.equal(await desktop.locator('button.record b').first().innerText(),'INV-0233');
     assert.equal(await desktop.locator('.month').count(),3);
     assert.deepEqual(errors,[]);
     console.log('Dashboard retry and automatic cross-session invoice update passed');

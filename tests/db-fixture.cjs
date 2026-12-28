@@ -83,7 +83,7 @@ module.exports = async (data, page) => {
   await db.batch(commands, 'write');
   const bill = structuredClone(data.log.find((r) => r.k === 'sales' && r.picked[0].key));
   bill.id = randomUUID();
-  bill.f.no = 'INV-0004';
+  bill.f.no = 'INV-0233';
   bill.picked[0].q = 1001;
   const patch = (revision) =>
     call('workspace', 'PATCH', JSON.stringify({ revision, changes: { log: { upsert: [bill] } } }));

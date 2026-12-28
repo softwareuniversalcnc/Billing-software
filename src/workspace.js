@@ -274,7 +274,7 @@ function nextNo(date = today) {
       .map((v) => v.trim());
     return code === prefix && Number.isSafeInteger(+n) ? Math.max(highest, +n) : highest;
   }, records.length);
-  return prefix + '-' + String(last + 1).padStart(4, '0');
+  return prefix + '-' + String(nextSerial(prefix, fy, last)).padStart(4, '0');
 }
 function syncNo() {
   const date = val('date');

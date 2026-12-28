@@ -14,6 +14,7 @@ const { chromium } = require('playwright'),
       });
     p.setDefaultTimeout(6000);
     const production = process.argv.includes('--production');
+    if (production) await p.clock.setFixedTime(new Date(2026, 11, 27, 12));
     const navigate = production && (await require('./api-fixture.cjs')(p));
     let step = '',
       errors = [];
@@ -156,7 +157,7 @@ const { chromium } = require('playwright'),
       }
       await fill('b0', 40);
       if (!production) await fill('discount', 10);
-      await save('INV-0004', production ? 4720 : 4248);
+      await save(production ? 'INV-0233' : 'INV-0004', production ? 4720 : 4248);
       await go('sales');
       assert.equal(await p.evaluate(() => src[0].left), 60);
       await go('jobs');
@@ -177,7 +178,7 @@ const { chromium } = require('playwright'),
       await save('DC-0006', 0);
       await go('invoice');
       await click('#dc0');
-      await save('INV-0005', 708);
+      await save(production ? 'INV-0234' : 'INV-0005', 708);
       await go('collection');
       await pick('who', c);
       await click('#c0');
@@ -238,7 +239,7 @@ const { chromium } = require('playwright'),
       // Compare each report with independently calculated balances and verify both exports.
       for (const [key, expected] of Object.entries({
         ledger: [production ? '5728 Dr' : '5256 Dr', '1500 Cr'],
-        bills: ['INV-0004', production ? '4720' : '4248', '508', '120'],
+        bills: [production ? 'INV-0233' : 'INV-0004', production ? '4720' : '4248', '508', '120'],
         sales: [production ? '4720' : '4248', '708'],
         purchase: ['VT-88', '1180'],
         jobs: ['170 Nos', 'DC-0005', 'DC-0006'],
@@ -296,6 +297,10 @@ const { chromium } = require('playwright'),
       assert(!(await p.evaluate(() => document.querySelector('form').checkValidity())));
       await fill('b0', 60);
       if (production) await click('#t0');
+      if (production) {
+        await fill('date', '2027-03-31');
+        assert.equal(await p.inputValue('#no'), 'INV-0235');
+      }
       await fill('date', '2027-04-01');
       await save('INV-0001', 7080);
       await go('sales');
@@ -337,7 +342,7 @@ const { chromium } = require('playwright'),
       await fill('rate1', 0);
       await fill('rate2', 18);
       if (production) await p.locator('#extras input[type=number]').last().fill('100.35');
-      const direct = await save('INV-0006', 236);
+      const direct = await save(production ? 'INV-0235' : 'INV-0006', 236);
       if (production) {
         assert.equal(direct.tax.round, -0.83);
         assert(!/Discount/.test(await p.innerText('.sheet')));
