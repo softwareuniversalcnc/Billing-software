@@ -12,9 +12,12 @@
     "test:print": "npm run build && node tests/printing.cjs",
     "test:db": "npm run build && node tests/workflows.cjs --production --database && node tests/limits.cjs --database && node tests/dashboard.cjs --database && node tests/materials.cjs --database",
     "build:staging": "npm run build && node cloudflare/build.mjs",
-    "test:staging": "npm run build:staging && node --test cloudflare/staging.test.mjs"
+    "test:staging": "npm run build:staging && node --test cloudflare/staging.test.mjs",
+    "build:cloudflare": "npm test && npm run test:staging && node cloudflare/output.mjs",
+    "deploy:cloudflare": "node cloudflare/check-branch.mjs && cf deploy --prebuilt"
   },
   "devDependencies": {
+    "@cloudflare/build-output-utils": "1.0.5",
     "cf": "1.4.0",
     "esbuild": "0.28.2",
     "miniflare": "5.20261217.1",
