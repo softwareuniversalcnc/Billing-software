@@ -12,3 +12,6 @@ node_modules/
 /dist/
 *.sqlite-*
 *.db-*
+
+/.cloudflare/
+.dev.vars*
