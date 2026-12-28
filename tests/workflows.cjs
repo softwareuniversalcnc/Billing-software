@@ -342,9 +342,9 @@ const { chromium } = require('playwright'),
       await fill('rate1', 0);
       await fill('rate2', 18);
       if (production) await p.locator('#extras input[type=number]').last().fill('100.35');
-      const direct = await save(production ? 'INV-0235' : 'INV-0006', 236);
+      const direct = await save(production ? 'INV-0235' : 'INV-0006', production ? 237 : 236);
       if (production) {
-        assert.equal(direct.tax.round, -0.83);
+        assert.equal(direct.tax.round, 0.17);
         assert(!/Discount/.test(await p.innerText('.sheet')));
       }
       assert.deepEqual(direct.tax.amounts, [0, 0, production ? 36.13 : 36]);

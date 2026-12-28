@@ -9,7 +9,7 @@
 .tradeSheet .printTitle { display:block; font-size:12pt; text-align:center; margin-bottom:3mm; }
 .tradeSheet .pair > div, .tradeSheet .sign > div { padding: 2.6mm; }
 .tradeSheet .pair, .tradeSheet .sign, .tradeSheet .letter { flex:none; }
-.tradeSheet .sign { min-height:33mm; }
+.tradeSheet .sign { min-height:40mm; }
 .tradeSheet .row { display:flex; align-items:baseline; justify-content:space-between; gap:1mm; line-height:1.5; }
 .printItems { flex:1; min-height:0; }
 .tradeSheet table { width:100%; height:100%; min-width:0; border-collapse:collapse; }
@@ -83,4 +83,51 @@
 }
 @media print {
   .tradeFrame:not(:last-child) { break-after:page; }
+}
+
+.tradeSheet .sign > div:last-child { display:flex; flex-direction:column; }
+.tradeSheet .signCompany { margin-top: 2mm; }
+.tradeSheet .signLabel { margin-top: auto; padding-top: 16mm; }
+
+@media screen {
+  dialog.printing .billTools {
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 16px;
+    align-items:center;
+  }
+  .billTools .copyChoice {
+    display:flex;
+    align-items:center;
+    gap:4px;
+    font-size:14px;
+  }
+  .copyChoice strong { margin-right:6px; }
+  .billTools .copyChoice button {
+    min-width:44px;
+    height:44px;
+    padding:0 10px;
+    font-variant-numeric:tabular-nums;
+  }
+  .billTools .copyChoice button[aria-pressed=true] {
+    background:#182d40;
+    color:white;
+    border-color:#182d40;
+  }
+  .billTools .exportActions { grid-column:2; grid-row:1 / 3; }
+  .billTools .copyChoice { grid-column:1; grid-row:2; }
+  .billTools .copyInfo, .billTools small {
+    grid-column:1 / -1;
+    color:#415569;
+    font-size:14px;
+    line-height:1.4;
+  }
+  .billTools .copyInfo { font-weight:600; }
+}
+@media screen and (max-width: 810px) {
+  dialog.printing .billTools { grid-template-columns:minmax(0,1fr); }
+  .billTools .exportActions { grid-column:1; grid-row:4; }
+  .billTools .copyInfo { grid-row:3; text-wrap:balance; }
+  .billTools .copyChoice { justify-content:space-between; }
+  .billTools .copyChoice button { flex:1; }
 }

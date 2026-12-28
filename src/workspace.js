@@ -971,7 +971,7 @@ function taxPanel() {
     line('Total tax', 'sumtax', '', 'sum') +
     line('Total including tax', 'gross', '', 'gross') +
     (one('purchase') ? line('Discount', 'saving', box('discount', 'Discount percentage', 0, true), 'saving') : '') +
-    line(one('purchase') ? 'Round off' : 'Round off (paise deducted)', 'rounding', '', 'rounding') +
+    line('Round off', 'rounding', '', 'rounding') +
     '<div id=notice></div>' +
     line('Final total', 'netvalue', '', 'final') +
     '<div id=amount></div></section>'
@@ -1014,11 +1014,12 @@ function calculateTax() {
     inclusive = gross;
   discount = saving / 100;
   gross -= saving;
-  // Work in integer paise. Customer invoices can only lose the fractional rupee.
+  // Round once, after tax and any supplier discount, using integer paise.
+  const adjustment = Math.round(gross / 100) * 100 - gross;
   const target = purchase && $('#netvalue').dataset.fixed;
   const round = purchase
-    ? assign('rounding', target ? cents(N('netvalue')) - gross : Math.round(gross / 100) * 100 - gross)
-    : -(gross % 100);
+    ? assign('rounding', target ? cents(N('netvalue')) - gross : adjustment)
+    : adjustment;
   total = (purchase ? assign('netvalue', gross + round) : gross + round) / 100;
   let output = (id, v, sign = '') => ($('#out' + id).textContent = sign + money(Math.abs(v) / 100));
   output('taxable', taxable);

@@ -83,12 +83,16 @@ async function run(browser, width) {
   assert.equal(await p.locator('#discount,#rounding,#netvalue').count(), 0);
   await click('#taxPanel [data-action^=toggleAmounts]');
   await fill('tax1', 0);
+  for (const [amount, expected] of [[1.49, '− ₹0.49'],[1.50, '+ ₹0.50'],[2, '₹0.00']]) {
+    await fill('tax0', amount);
+    assert.equal(await p.innerText('#outrounding'), expected);
+  }
   await fill('tax0', 1.85);
-  assert.match(await p.innerText('#outrounding'), /− ₹0.85/);
+  assert.match(await p.innerText('#outrounding'), /\+ ₹0.15/);
   await click('#taxPanel [data-action^=toggleAmounts]');
   const inv = await save();
-  assert.equal(inv.tax.round, -0.85);
-  assert.equal(inv.total, Math.floor(inv.tax.inclusive));
+  assert.equal(inv.tax.round, 0.15);
+  assert.equal(inv.total, Math.round(inv.tax.inclusive));
   assert.equal(inv.picked.length, 4);
   assert.equal(inv.picked.filter((x) => x.jobOrderId === job.id).length, 3);
   assert.equal(

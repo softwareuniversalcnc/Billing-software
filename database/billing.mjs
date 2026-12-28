@@ -88,9 +88,10 @@ function amounts(record) {
     tax.rates.forEach((n) => scale(n, 10000));
     const gross = cents(tax.taxable) + tax.amounts.reduce((s, x) => s + cents(x), 0);
     if (k !== 'purchase') {
+      const rounded = Math.round(gross / 100);
       check(tax.percent === 0 && tax.discount === 0 && record.discount === 0 &&
-        tax.round === -(gross % 100) / 100 && total === Math.floor(gross / 100),
-        'Customer invoices can only deduct the remaining paise.');
+        tax.round === (rounded * 100 - gross) / 100 && total === rounded,
+        'Round the invoice total to the nearest rupee.');
     } else {
       check(Math.abs(tax.round) < 1, 'Round off must be less than ₹1.');
     }

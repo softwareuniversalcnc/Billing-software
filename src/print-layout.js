@@ -124,27 +124,50 @@ function paper(r, saved) {
   const final = returns ? weight(lines.reduce((a,x)=>a+x.q,0)) : money(total);
   const foot = `<div class="pair printSummary"><div>${bill ? '<b><u>Amount in words</u></b><br>Rupees '+amountWords(total) :
       returns ? '<b>Material / scrap returned</b><br>Customer-owned goods. No sale involved.' : note}</div><div>${summary.map(([key,v])=>
-      row(key+'<span>'+(returns ? weight(v) : money(v).slice(1))+'</span>')).join('')}</div></div>`;
+      row(key+'<span>'+(returns ? weight(v) : (key==='Round off' && v>0 ? '+' : '')+money(v).slice(1))+'</span>')).join('')}</div></div>`;
   const template = (part,last) => `<div class="sheet tradeSheet"><div class=copy></div>${head}
     <div class=printItems><table><colgroup>${(reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15])
       .map(w=>'<col class=width'+w+'>').join('')}</colgroup><thead><tr>${columns.map(c=>'<th>'+c+'</th>').join('')}</tr></thead>
     <tbody>${part.join('')}<tr class=space>${columns.map((c,i)=>'<td>'+(i===(reference?2:1)?'E &amp; O.E.'+(lab?'<br>'+note:''):'')+'</td>').join('')}</tr></tbody></table></div>
     ${last ? foot : ''}<div class=sign><div><u>Declaration</u><br>We declare that the particulars in this document are true and correct.</div>
     <div>Receiver’s signature</div><div>${row('<b>'+(last ? totalLabel : 'Continued')+'</b><b>'+(last ? final : '')+'</b>')}
-    <br>For Universal Automation<br><br>Authorised signatory</div></div></div>`;
+    <div class=signCompany>For Universal Automation</div><div class=signLabel>Authorised signatory</div></div></div></div>`;
   const sheets = paginateTrade(rows,template);
   if (!sheets.length) {
     show('<p>'+(saved ? 'Entry saved. ' : '')+'This document has more text than fits on A4. Check the address and item details before printing.</p>');
     return;
   }
+  const copies = ['Original', 'Duplicate', 'Triplicate'];
   show(
-    '<div class="row controls"><b>' + (saved ? 'Saved · ' : '') + name + '　' + esc(documentNumber(f.no)) +
-    '</b><div class=exportActions><button class=primary disabled>Share PDF</button><button disabled>Download PDF</button><button data-action="print">Print</button><button>Zoom in</button></div><small role=status>Preparing PDF…</small></div>' +
-    sheets.map(s=>'<div class=tradeFrame>'+s+'</div>').join(''));
+    '<div class="row controls billTools"><b>' + (saved ? 'Saved · ' : '') + name + '　' + esc(documentNumber(f.no)) +
+    '</b><div class=copyChoice role=group aria-label="Number of copies"><strong>Copies</strong>' +
+    copies.map((name,i)=>'<button type=button aria-pressed="'+(i===0)+'" aria-label="'+(i+1)+(i?' copies':' copy')+'">'+(i+1)+'</button>').join('')+
+    '</div><div class=exportActions><button class=primary disabled>Share PDF</button><button disabled>Download PDF</button><button data-action="print">Print</button><button>Zoom in</button></div><div class=copyInfo aria-live=polite></div><small role=status></small></div><div class=copyPages></div>');
   dlg.classList.add('printing');
   dlg.classList.remove('magnify');
   dlg.onclose = () => dlg.classList.remove('printing','magnify');
-  preparePDF(documentNumber(f.no) + '_FY' + fiscalYear(f.date));
+  const buttons = [...dlg.querySelectorAll('.copyChoice button')];
+  const pages = dlg.querySelector('.copyPages');
+  function selectCopies(count) {
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i+1===count));
+    const selected = copies.slice(0,count);
+    dlg.querySelector('.copyInfo').textContent = selected.map((name,i) =>
+      name + ['', ' (filing)', ' (delivery vehicle)'][i]).join(' · ');
+    pages.replaceChildren();
+    for (const name of selected) {
+      sheets.forEach((sheet,i)=>{
+        const frame = document.createElement('div');
+        frame.className = 'tradeFrame';
+        const copy = sheet.cloneNode(true);
+        copy.querySelector('.copy').textContent = name+'　·　'+(i+1)+' / '+sheets.length;
+        frame.append(copy);
+        pages.append(frame);
+      });
+    }
+    preparePDF(documentNumber(f.no) + '_FY' + fiscalYear(f.date));
+  }
+  buttons.forEach((button,i)=>button.onclick=()=>selectCopies(i+1));
+  selectCopies(1);
 }
 
 // Measure real line wrapping at print scale, including the space needed for totals.
@@ -165,9 +188,6 @@ function paginateTrade(rows,template) {
       pages.push(probe.firstChild);
       start = end;
     }
-    return pages.map((page,i)=>{
-      page.querySelector('.copy').textContent='Original　·　'+(i+1)+' / '+pages.length;
-      return page.outerHTML;
-    });
+    return pages;
   } finally { probe.remove(); }
 }

@@ -37,7 +37,7 @@ async function check(browser,width) {
       r.sub=r.total=r.picked.reduce((s,x)=>s+x.q*x.r,0);
       if(bill){
         const half=Math.round(r.sub*9)/100, gross=+(r.sub+2*half).toFixed(2);
-        r.total=Math.floor(gross);
+        r.total=Math.round(gross);
         r.tax={rates:[9,9,0],amounts:[half,half,0],taxable:r.sub,inclusive:gross,round:+(r.total-gross).toFixed(2)};
       }
       if(kind==='payment'){r.total=103405.75;r.picked=[{item:'PUR-0001',q:r.total}];}
@@ -46,6 +46,7 @@ async function check(browser,width) {
     const cheque=kind==='payment';
     await p.waitForSelector(cheque?'#printCheque':'.sheet');
     if(cheque){
+      assert.equal(await p.locator('.copyChoice').count(),0);
       const leaf=await p.locator('.leaf').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
       assert.deepEqual(leaf,[768,352]);
       assert.equal(await p.textContent('.chequeDigits'),'05012027');
@@ -88,6 +89,31 @@ async function check(browser,width) {
     }
     assert(await p.evaluate(()=>{const el=document.querySelector('dialog');return el.scrollWidth<=el.clientWidth+2}),kind+' overflow '+width);
     if(output&&width===1280)await p.pdf({path:output+'/'+kind+'.pdf',preferCSSPageSize:true,printBackground:true});
+    if(!cheque){
+      const count = await p.locator('dialog .tradeSheet').count();
+      const labels = p.locator('dialog .tradeSheet .copy');
+      const expected = n => ['Original','Duplicate','Triplicate'].slice(0,n).flatMap(name =>
+        Array.from({length:count},(_,i)=>name+'　·　'+(i+1)+' / '+count));
+      assert.deepEqual(await labels.allTextContents(),expected(1));
+      assert(await p.evaluate(()=>[...document.querySelectorAll('dialog .signLabel')].every(el=>
+        parseFloat(getComputedStyle(el).paddingTop)>=60 && el.closest('.sheet').scrollHeight<=el.closest('.sheet').clientHeight+1)));
+      for (const n of [2,3]) {
+        await p.locator('.copyChoice button').nth(n-1).click();
+        assert.deepEqual(await labels.allTextContents(),expected(n));
+        assert(await p.evaluate(()=>{const el=document.querySelector('dialog');return el.scrollWidth<=el.clientWidth+2}),kind+' copy controls overflow '+width);
+      }
+      if(width===1280 || kind==='delivery'){
+        await p.waitForSelector('.exportActions button:nth-child(2):enabled',{timeout:60000});
+        const got=p.waitForEvent('download');
+        await p.click('.exportActions button:nth-child(2)');
+        const pdf=fs.readFileSync(await (await got).path()).toString('latin1');
+        assert.equal((pdf.match(/\/Type\s*\/Page\b/g)||[]).length,3*count,kind+' PDF copies');
+        const printed=await p.pdf({preferCSSPageSize:true,printBackground:true});
+        assert.equal((printed.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,3*count,kind+' print pages');
+      }
+      await p.locator('.copyChoice button').first().click();
+      assert.deepEqual(await labels.allTextContents(),expected(1));
+    }
     if(kind==='grouped'){
       await p.evaluate(()=>{
         const invoice=d.log.find(r=>r.k==='invoice');

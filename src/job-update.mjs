@@ -80,8 +80,8 @@ export function jobUpdate(data, job) {
       t.amounts = t.rates.map(rate => Math.round(cents(base)*rate/100+1e-8)/100);
       const gross = cents(base) + t.amounts.reduce((v,n) => v+cents(n),0);
       t.inclusive = gross/100;
-      t.round = -(gross%100)/100;
-      copy.total = Math.floor(gross/100);
+      copy.total = Math.round(gross/100);
+      t.round = (copy.total * 100 - gross)/100;
       copy.f.taxable = String(t.taxable);
       t.amounts.forEach((v,i) => { copy.f['tax'+i] = String(v); });
       const due = (outputs.get(r.id) || []).find(s => s.k === 'collection');
