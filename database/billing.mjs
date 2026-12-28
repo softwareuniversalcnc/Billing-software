@@ -43,6 +43,11 @@ export async function readWorkspace(db, tokenHash, now) {
     query + ' WHERE EXISTS (SELECT 1 FROM sessions WHERE token_hash=? AND expires>?) ' + order,
     tokenHash, now,
   );
+  return loadSnapshot(db, read);
+}
+
+// The caller supplies an authorized query builder for each read.
+export async function loadSnapshot(db, read) {
   const [state, masters, docs, lines, sources] = await db.batch(
     [
       read('SELECT * FROM workspace'),
