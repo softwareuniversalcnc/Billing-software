@@ -140,20 +140,27 @@ function paper(r, saved) {
   const copies = ['Original', 'Duplicate', 'Triplicate'];
   show(
     '<div class="row controls billTools"><b>' + (saved ? 'Saved · ' : '') + name + '　' + esc(documentNumber(f.no)) +
-    '</b><div class=copyChoice role=group aria-label="Number of copies"><strong>Copies</strong>' +
-    copies.map((name,i)=>'<button type=button aria-pressed="'+(i===0)+'" aria-label="'+(i+1)+(i?' copies':' copy')+'">'+(i+1)+'</button>').join('')+
+    '</b><div class=copyChoice role=group aria-label="Copies to print">' +
+    copies.map((label,i)=>'<button type=button aria-pressed="'+(i===0)+'">'+label+'</button>').join('')+
     '</div><div class=exportActions><button class=primary disabled>Share PDF</button><button disabled>Download PDF</button><button data-action="print">Print</button><button>Zoom in</button></div><div class=copyInfo aria-live=polite></div><small role=status></small></div><div class=copyPages></div>');
   dlg.classList.add('printing');
   dlg.classList.remove('magnify');
   dlg.onclose = () => dlg.classList.remove('printing','magnify');
   const buttons = [...dlg.querySelectorAll('.copyChoice button')];
   const pages = dlg.querySelector('.copyPages');
-  function selectCopies(count) {
-    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i+1===count));
-    const selected = copies.slice(0,count);
-    dlg.querySelector('.copyInfo').textContent = selected.map((name,i) =>
-      name + ['', ' (filing)', ' (delivery vehicle)'][i]).join(' · ');
+  const tools = dlg.querySelector('.billTools');
+  function selectCopies() {
+    const selected = copies.filter((_,i)=>buttons[i].getAttribute('aria-pressed')==='true');
+    tools.querySelector('.copyInfo').textContent = selected.length
+      ? selected.map(label => ({Original:'Original',Duplicate:'Duplicate (filing)',Triplicate:'Triplicate (delivery vehicle)'})[label]).join(' · ')
+      : 'Select at least one copy to print or share.';
     pages.replaceChildren();
+    tools.querySelectorAll('.exportActions button').forEach(button=>button.disabled=!selected.length);
+    if (!selected.length) {
+      tools.pdfGeneration = null;
+      tools.querySelector('small').textContent = '';
+      return;
+    }
     for (const name of selected) {
       sheets.forEach((sheet,i)=>{
         const frame = document.createElement('div');
@@ -166,8 +173,11 @@ function paper(r, saved) {
     }
     preparePDF(documentNumber(f.no) + '_FY' + fiscalYear(f.date));
   }
-  buttons.forEach((button,i)=>button.onclick=()=>selectCopies(i+1));
-  selectCopies(1);
+  buttons.forEach(button=>button.onclick=()=>{
+    button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')!=='true');
+    selectCopies();
+  });
+  selectCopies();
 }
 
 // Measure real line wrapping at print scale, including the space needed for totals.

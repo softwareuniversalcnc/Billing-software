@@ -111,7 +111,18 @@ async function check(browser,width) {
         const printed=await p.pdf({preferCSSPageSize:true,printBackground:true});
         assert.equal((printed.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,3*count,kind+' print pages');
       }
-      await p.locator('.copyChoice button').first().click();
+      const choose = i => p.locator('.copyChoice button').nth(i).click();
+      await choose(0);
+      assert.deepEqual(await labels.allTextContents(),expected(3).slice(count));
+      await choose(1);
+      assert.deepEqual(await labels.allTextContents(),expected(3).slice(2*count));
+      await choose(2);
+      assert.equal(await labels.count(),0);
+      assert.equal(await p.locator('.exportActions button:enabled').count(),0);
+      await choose(1);
+      assert.deepEqual(await labels.allTextContents(),expected(2).slice(count));
+      await choose(0);
+      await choose(1);
       assert.deepEqual(await labels.allTextContents(),expected(1));
     }
     if(kind==='grouped'){
