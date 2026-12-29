@@ -98,3 +98,18 @@ test('only FY 2026-27 invoices continue from the pre-launch series', async () =>
     assert.equal(nextSerial(series, '2026-27', 4), 5);
   }
 });
+
+test('legacy job receipts stay in kg even with a Nos item master', async () => {
+  const { materialBalance, changeJobStatus } = await import('../src/materials.mjs');
+  const line = {item:'Blank',u:'Nos',q:2000,weight:1500,scrap:0.25};
+  const book = {log:[{id:'legacy',k:'jobs',f:{order:'ABC'},picked:[line]}],
+    sources:[{key:'dc',originId:'legacy',k:'delivery',jobLine:0}],used:{dc:1950}};
+  const original = structuredClone(book);
+  const balance = materialBalance(line,1950);
+  assert.equal(balance.remaining,37.5);
+  assert.equal(balance.scrap,487.5);
+  const [raw] = changeJobStatus(book,'legacy',true).material;
+  assert.equal(raw.u,'Kg');
+  assert.equal(raw.q,37.5);
+  assert.deepEqual(book,original);
+});

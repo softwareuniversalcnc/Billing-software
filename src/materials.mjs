@@ -1,6 +1,11 @@
 // Allocate from cumulative piece counts so splitting a batch never loses rounding residuals.
 export function materialBalance(line, delivered) {
   const kg = n => +n.toFixed(6);
+  // Older records have no rawUnit. The item master unit is independent of the receipt.
+  if (line.rawUnit === 'NOS') return {
+    per:1, raw:delivered, scrap:kg(line.scrap * delivered),
+    remaining:line.receivedNos - delivered, pieces:line.q - delivered
+  };
   const per = line.q ? line.weight / line.q : 0;
   const raw = kg(per * delivered);
   const scrap = kg(line.scrap * delivered);
@@ -47,12 +52,14 @@ export function changeJobStatus(data, id, close) {
   for (const row of lines) {
     if (!close && row.materialReturned) throw Error('Unmachined material was already returned. This job cannot be reopened.');
     if (!close) continue;
-    if (row.remaining < 0 || row.finished <= 0 || (row.returned || 0) > row.scrap)
-      throw Error('Check the job weight, delivered pieces and previous scrap returns before closing.');
+    const pieces = row.line.rawUnit === 'NOS';
+    const invalidReceipt = pieces ? row.line.receivedNos !== row.line.q : row.finished <= 0;
+    if (row.remaining < 0 || invalidReceipt || (row.returned || 0) > row.scrap)
+      throw Error('Check the received quantity, delivered pieces and previous scrap returns before closing.');
     if (!row.remaining) continue;
     const x = row.delivery;
     material.push({...x, key:'unmachined-'+x.key, k:'returns', ref:job.f.order+' · Unmachined',
-      unmachined:true, item:row.line.item, hsn:row.line.hsn || '—', q:row.remaining, r:0, u:'Kg'});
+      unmachined:true, item:row.line.item, hsn:row.line.hsn || '—', q:row.remaining, r:0, u:pieces ? 'Nos' : 'Kg'});
   }
   return {id, closed:close, material};
 }

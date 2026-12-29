@@ -1,10 +1,35 @@
 const kgText = value => Number(value.toFixed(6)).toLocaleString('en-IN',{maximumFractionDigits:6}) + ' kg';
+const rawText = (line, n) => line.rawUnit === 'NOS' ? n.toLocaleString('en-IN')+' Nos' : kgText(n);
+const receivedText = line => rawText(line, line.rawUnit === 'NOS' ? line.receivedNos : line.weight);
+function syncReceiptMode() {
+  const pieces = val('rawUnit') === 'NOS';
+  const q = $('#q');
+  if (pieces !== q.readOnly) {
+    clearError(q);
+    if (pieces) q.dataset.kgTarget = q.value;
+    else q.value = q.dataset.kgTarget || '0';
+    q.readOnly = pieces;
+  }
+  if (pieces) q.value = $('#receivedNos').value;
+  for (const field of [$('#weight'),$('#receivedNos')]) {
+    field.disabled = pieces === (field.id === 'weight');
+    field.closest('label').hidden = field.disabled;
+    if (field.disabled) clearError(field);
+  }
+  $('#receiptHint').textContent = pieces
+    ? 'One raw piece makes one finished piece. The finished count updates automatically.'
+    : 'Enter the weight received and the number of finished pieces ordered.';
+}
 function massGrid(rows) {
   return '<dl class="massGrid">' + rows.map(([label, value]) =>
     '<div><dt>' + label + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>';
 }
 function jobFigures(x) {
   const m = materialBalance(x, x.q);
+  if (x.rawUnit === 'NOS') return massGrid([
+    ['Received',receivedText(x)], ['Finished pieces',rawText(x,x.q)],
+    ['Estimated scrap',kgText(m.scrap)], ['Material value / piece',money(x.q ? x.raw / x.q : 0)]
+  ]);
   return massGrid([
     ['Raw material / piece', kgText(m.per)],
     ['Finished weight / piece', m.finished < 0 ? 'Check scrap' : kgText(m.finished)],
@@ -80,8 +105,8 @@ function reviewDeliveryJob(job,rows,locked) {
     massGrid([
       ['Delivered', m.delivered+' of '+m.line.q+' Nos'],
       ['Undelivered',m.pieces+' Nos'],
-      ['Raw material used',kgText(m.raw)],
-      ['Unmachined to return',kgText(m.remaining - (m.materialReturned || 0))],
+      ['Raw material used',rawText(m.line,m.raw)],
+      ['Unmachined to return',rawText(m.line,m.remaining - (m.materialReturned || 0))],
       ['Scrap generated (est.)',kgText(m.scrap)],
       ['Scrap still to return',kgText(Math.max(0,m.scrap - (m.returned || 0)))]
     ])).join('') + '<p class="hint">'+(locked ? 'Unmachined material has already been returned. This job cannot be reopened.' :

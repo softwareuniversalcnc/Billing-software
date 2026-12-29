@@ -285,7 +285,13 @@ async function documentChanges(tx, record, masters, prefs, commands) {
   const prior = previous.rows[0];
   if (k === 'jobs') {
     check(!r.closed && !JSON.parse(prior?.header || '{}').closed, 'Reopen the job before editing.');
-    for (const x of picked) check(x.weight > 0 && x.scrap * x.q < x.weight, 'Scrap per piece must be below raw weight per piece.');
+    for (const x of picked) {
+      check(['KG','NOS'].includes(x.rawUnit ?? 'KG'), 'Choose KG or NOS.');
+      if (x.rawUnit === 'NOS') {
+        check(Number.isSafeInteger(x.receivedNos) && x.receivedNos > 0 &&
+          x.receivedNos === x.q && x.weight === 0, 'Returnable pieces must match the received count.');
+      } else check(x.weight > 0 && x.scrap * x.q < x.weight, 'Scrap per piece must be below raw weight per piece.');
+    }
     check(typeof f.order === 'string' && f.order.trim() && typeof (f.ref ?? '') === 'string', 'Enter the customer order number.');
     f.order = f.order.trim();
     f.ref = (f.ref || '').trim() || f.order;

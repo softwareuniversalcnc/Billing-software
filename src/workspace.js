@@ -514,9 +514,13 @@ function entry() {
     one('jobs') ? x[1] === 'Labour charge' : true);
   const labels = {jobs:'Finished pieces ordered',orders:'Quantity ordered',out:'Quantity sent',
     purchase:'Quantity purchased',store:'Quantity'};
-  $('#entry').innerHTML = grid(
+  $('#entry').innerHTML = (one('jobs') ?
+    '<div class="receiptMode"><label>Raw material unit<select id="rawUnit"'+(updating >= 0 ? ' disabled' : '')+
+    '><option value="KG">KG · By weight</option><option value="NOS">NOS · By pieces</option></select></label>'+
+    '<small id="receiptHint"></small></div>' : '') + grid(
     field('item', one('jobs') ? 'Raw material' : 'Item', '', items.map(x=>x[0]), 'required') +
-    (one('jobs') ? num('weight','Raw material received (kg)',0) + num('raw','Material value (₹)',0) : '') +
+    (one('jobs') ? num('weight','Received (kg)',0) +
+      num('receivedNos','Received (Nos)',0) + num('raw','Material value (₹)',0) : '') +
     (one('jobs','orders','out') ? field('proc','Process','',names('process')) : '') +
     (one('jobs') ? field('finished','Finished item','',items.map(x=>x[0])) +
       num('scrap','Estimated scrap per piece (kg)',0) : '') +
@@ -525,6 +529,11 @@ function entry() {
       one('jobs') ? 'Labour per piece (₹)' : 'Rate per unit (₹)',items[0]?.[5] ?? 0))
   ) + '<div id=details></div>' +
     row('<small id=unit></small>' + btn('＋ Add to list','addLine()','link'));
+  if (one('jobs')) {
+    $('#rawUnit').value = updating >= 0 ? lines[jobLine].rawUnit ?? 'KG' : 'KG';
+    $('#receivedNos').step = '1';
+    $('#rawUnit').onchange = calc;
+  }
   if ($('#q')) $('#q').step = one('jobs') || isPieces(current().u) ? 1 : 'any';
   if ($('#item'))
     $('#item').onchange = () => {
@@ -535,6 +544,7 @@ function entry() {
   if (one('jobs') && updating >= 0) {
     const x = lines[jobLine];
     for (const key of ['item','weight','raw','finished','scrap','q']) $('#' + key).value = x[key];
+    $('#receivedNos').value = x.receivedNos ?? 0;
     $('#proc').value = x.process;
     $('#rate').value = x.r;
     $('#entry [data-action^=addLine]').remove();
@@ -545,8 +555,8 @@ function entry() {
     ? table(
         'Added item|Qty|Value|',
         lines.map((x, i) => [
-          esc(x.item),
-          x.q,
+          esc(x.item) + (one('jobs') ? '<br><small>Received '+receivedText(x)+'</small>' : ''),
+          one('jobs') ? x.q+' Nos' : x.q,
           money(x.q * x.r),
           btn('Remove', 'remove-line:' + i + '', 'link'),
         ]),
@@ -567,7 +577,8 @@ function current() {
     ref: val('po'),
     date: val('pod'),
     finished: val('finished'),
-    weight: N('weight'),
+    ...(one('jobs') ? {rawUnit:val('rawUnit'), ...(val('rawUnit') === 'NOS' ? {receivedNos:N('receivedNos')} : {})} : {}),
+    weight: one('jobs') && val('rawUnit') === 'NOS' ? 0 : N('weight'),
     kg: N('kg'),
     raw: N('raw'),
     scrap: N('scrap'),
@@ -590,10 +601,11 @@ function addLine() {
 }
 function calc() {
   if (!$('#amount')) return;
+  if (one('jobs') && $('#rawUnit')) syncReceiptMode();
   let q = N('q'),
     x = current();
   if ($('#details')) $('#details').innerHTML = one('jobs') ? jobFigures(x) : '';
-  if ($('#unit')) $('#unit').textContent = x.u ? 'Unit · ' + x.u : '';
+  if ($('#unit')) $('#unit').textContent = one('jobs') ? 'Finished pieces · Nos' : x.u ? 'Unit · ' + x.u : '';
   picked = flow
     ? draft()
     : multi
@@ -686,6 +698,7 @@ async function save(e) {
     };
   if (tax) rec.tax = breakdown;
   if (one('jobs')) {
+    delete f[f.rawUnit === 'NOS' ? 'weight' : 'receivedNos'];
     f.order = f.order.trim();
     f.ref = f.ref.trim();
     if (!f.ref) return warnEntry('Enter the customer reference or use the order number.', $('#ref'));
@@ -871,7 +884,7 @@ function preview(r, saved = false) {
       '</p>' +
       table(
         'Item|Qty|Rate|Value',
-        r.picked.map((x) => [esc(x.item), x.q, money(x.r), money(x.q * x.r)]),
+        r.picked.map((x) => [esc(x.item) + (r.k === 'jobs' ? '<br><small>Received '+receivedText(x)+'</small>' : ''), r.k === 'jobs' ? x.q+' Nos' : x.q, money(x.r), money(x.q * x.r)]),
       ) +
       (r.tax?.inclusive != null
         ? '<section id=taxPanel>' +

@@ -5,6 +5,8 @@ export function jobUpdate(data, job) {
   if (!previous || previous.k !== 'jobs' || previous.picked.length !== job.picked.length)
     fail('Keep the original job lines when correcting a saved job.');
   if (previous.closed) fail('Reopen the job before editing.');
+  if (job.picked.some((x,i) => (x.rawUnit ?? 'KG') !== (previous.picked[i].rawUnit ?? 'KG')))
+    fail('Keep the original raw material unit on a saved job.');
   const { f } = job;
   const affected = new Map(), sources = new Map();
   const items = new Map(data.items.map(m => [m[0], m]));

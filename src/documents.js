@@ -3,7 +3,7 @@ const flow = rowEntry || one('invoice');
 function itemRows() {
   const incoming = one('incoming');
   const pieces = src.every(x => isPieces(x.u));
-  const quantity = one('returns') ? 'Returning now (kg)' : one('delivery') ? 'Pieces to deliver'
+  const quantity = one('returns') ? 'Returning now' : one('delivery') ? 'Pieces to deliver'
     : incoming ? (pieces ? 'Pieces received' : 'Quantity received') : 'Quantity to bill';
   const heading = incoming ? 'Supplier DC out & item' : one('sales') ? 'Purchase order & item' : 'Job order & item';
   const action = one('sales') ? 'Add to bill' : incoming ? 'Add to receipt' : 'Add to DC';
@@ -13,10 +13,10 @@ function itemRows() {
       const id = d.items.find(m => m[0] === x.item)?.[6];
       const refs = [...new Set([x.origin, x.customerOrder || x.ref, x.customerRef].filter(Boolean))];
       const detail = [id && 'IT-' + id, x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
-      const label = esc(x.item + ' · ' + x.origin);
+      const label = esc(x.item + ' · ' + x.origin + (one('returns') ? ' · '+x.u : ''));
       return [
         one('delivery') ? '<b>'+esc(x.item)+'</b><br><small>'+esc(detail.join(' · '))+'</small>' :
-        '<b>' + (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + '</b><br>' +
+        '<b>' + (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + (one('returns') ? ' ('+esc(x.u)+')' : '') + '</b><br>' +
           esc(refs.join(' · ')) + ' · ' + esc(x.date.split('-').reverse().join('/')) +
           '<br><small>' + esc(detail.join(' · ')) + '</small>',
         '<input aria-label="' + quantity + ' · ' + label + '" id=b' + i +
@@ -73,7 +73,7 @@ function billRows(stock) {
     sales:'Enter the quantity to bill, then select Add.',
     incoming:'Enter the quantity received and the labour rate, then select Add.',
     delivery:'Enter the number of pieces delivered on this DC, then select Add.',
-    returns:'Enter the weight to return in kg, then select Add. Close the job to return unmachined material.'
+    returns:'Enter the quantity in the unit shown for each item, then select Add. Close the job to return unmachined material.'
   }[k];
   const parent = {invoice:'delivery', sales:'orders', incoming:'out', delivery:'jobs', returns:'jobs'}[k];
   const emptyLabel = {invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs',

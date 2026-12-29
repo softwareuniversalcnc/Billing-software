@@ -48,7 +48,7 @@ const kind = (r) =>
     payment: 'Payment',
   })[r.k] || r.title;
 const docRef = (r) => [r.f.no, r.f.bill || r.f.dc || r.f.po].filter(Boolean).join(' · ');
-const qLabel = (n, u) => Number(n.toFixed(4)) + ' ' + u;
+const qLabel = (n, u) => Number(n.toFixed(6)) + ' ' + u;
 function selectField(id, label, choices) {
   return field(id, label, '', choices);
 }
@@ -419,7 +419,7 @@ function render() {
               : '';
         const ref = [
           x.k === 'delivery'
-            ? 'Received ' + kgText(line.weight) + ' · Raw used ' + kgText(mass.raw) + ' · ' + (closed ? 'Unmachined ' : 'Raw left ') + kgText(mass.remaining)
+            ? 'Received ' + receivedText(line) + ' · Raw used ' + rawText(line,mass.raw) + ' · ' + (closed ? 'Unmachined ' : 'Raw left ') + rawText(line,mass.remaining)
             : '',
           docRef(r),
           r.f.order && r.f.order !== r.f.no ? r.f.order : '',

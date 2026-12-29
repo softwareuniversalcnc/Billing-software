@@ -117,14 +117,24 @@ function paper(r, saved) {
       'DCs (continued)<br>'+list,'','','','','']))];
   });
   const weight = q => +q.toFixed(6) + ' kg';
-  const summary = returns ? ['Scrap','Material'].map((name,i) =>
-    [name,lines.filter(x=> Number(!/scrap$/i.test(x.ref))===i).reduce((a,x)=>a+x.q,0)]).filter(([,v])=>v) :
-    bill ? printedTaxes(r) : [['Material value',total]];
-  const totalLabel = bill ? 'Total' : returns ? 'Total weight' : 'Material value';
-  const final = returns ? weight(lines.reduce((a,x)=>a+x.q,0)) : money(total);
+  const summary = [];
+  let totalLabel = bill ? 'Total' : 'Material value', final = money(total);
+  if (returns) {
+    let scrap = 0, material = 0, pieces = 0;
+    for (const x of lines) {
+      if (isPieces(x.u)) pieces += x.q;
+      else if (/scrap$/i.test(x.ref)) scrap += x.q;
+      else material += x.q;
+    }
+    if (scrap) summary.push(['Scrap', weight(scrap)]);
+    if (material) summary.push(['Material', weight(material)]);
+    if (pieces) summary.push(['Material', pieces+' Nos']);
+    totalLabel = pieces ? 'Total' : 'Total weight';
+    final = [pieces && pieces+' Nos', (material || scrap) && weight(material+scrap)].filter(Boolean).join(' · ');
+  } else summary.push(...(bill ? printedTaxes(r) : [['Material value',total]]));
   const foot = `<div class="pair printSummary"><div>${bill ? '<b><u>Amount in words</u></b><br>Rupees '+amountWords(total) :
       returns ? '<b>Material / scrap returned</b><br>Customer-owned goods. No sale involved.' : note}</div><div>${summary.map(([key,v])=>
-      row(key+'<span>'+(returns ? weight(v) : (key==='Round off' && v>0 ? '+' : '')+money(v).slice(1))+'</span>')).join('')}</div></div>`;
+      row(key+'<span>'+(returns ? v : (key==='Round off' && v>0 ? '+' : '')+money(v).slice(1))+'</span>')).join('')}</div></div>`;
   const template = (part,last) => `<div class="sheet tradeSheet"><div class=copy></div>${head}
     <div class=printItems><table><colgroup>${(reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15])
       .map(w=>'<col class=width'+w+'>').join('')}</colgroup><thead><tr>${columns.map(c=>'<th>'+c+'</th>').join('')}</tr></thead>

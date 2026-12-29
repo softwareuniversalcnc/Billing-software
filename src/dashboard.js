@@ -25,7 +25,7 @@ function mountDashboard(signal) {
   const rupees=n=>'₹'+n.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0});
   const titles=Object.fromEntries(pages.map(x=>x.split('|').slice(0,2)));
   const navItems=[['home','Dashboard','home'],['sales','Transactions','receipt'],['items','Masters','cube'],['reports','Reports','report'],['settings','Settings','gear']];
-  const labels={sales:'Sales bill',orders:'Sales order',invoice:'Invoice against DC',delivery:'Delivery challan',returns:'Scrap return',out:'Supplier DC out',incoming:'Supplier DC in',jobs:'Job order',collection:'Collection',payment:'Payment',purchase:'Purchase',opening:'Opening balance'};
+  const labels={sales:'Sales bill',orders:'Sales order',invoice:'Invoice against DC',delivery:'Delivery challan',returns:'Material & scrap return',out:'Supplier DC out',incoming:'Supplier DC in',jobs:'Job order',collection:'Collection',payment:'Payment',purchase:'Purchase',opening:'Opening balance'};
 
   let period = 6, showAll = false, day;
   const $ = selector => document.querySelector(selector);
