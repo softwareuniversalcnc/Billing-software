@@ -70,6 +70,15 @@ async function check(browser,width) {
         assert(!t.includes('WO-') && !t.includes('Ord. No:'));
         assert(t.replace(/\s+/g,'').includes('DC-0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012'));
       }
+      const table = p.locator('dialog .tradeSheet .printItems table').first();
+      const headings = await table.locator('th').allTextContents();
+      assert.equal(headings.includes('Process'),kind!=='sales',kind);
+      assert.equal(await table.locator('col').count(),headings.length);
+      assert(await table.locator('tbody tr').evaluateAll((rows,n)=>rows.every(r=>r.cells.length===n),headings.length));
+      if(kind==='sales'){
+        assert.deepEqual(headings,['S.No','PO & Date','Description of Goods','HSN / SAC','Qty','Rate per unit','Amount (₹)']);
+        assert.doesNotMatch(await table.innerText(),/CNC turning|Boring|Milling/);
+      }
       if(kind==='sales')assert.match(t,/KC\/401-B\s+15\/12\/2026/);
       if(kind==='out')assert(!/Order \/ Ref|WO\/|Job ref/.test(t));
       if(kind==='returns')assert(t.includes('57.5 kg'));

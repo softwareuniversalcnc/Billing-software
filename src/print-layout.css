@@ -28,6 +28,7 @@
 .tradeSheet .width16 { width:16%; }
 .tradeSheet .width21 { width:21%; }
 .tradeSheet .width29 { width:29%; }
+.tradeSheet .width33 { width:33%; }
 .paperProbe { position:fixed; left:-3000px; top:0; visibility:hidden; }
 .paperProbe .tradeSheet { zoom:1; }
 .chequeControls { background:white; padding:16px; border-radius:12px; }

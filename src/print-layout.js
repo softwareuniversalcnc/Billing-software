@@ -89,7 +89,7 @@ function paper(r, saved) {
       s+'　'+(co[i+4] || '—')).join('<br>') : '<b>Purpose of transport</b><br>'+purpose+'<br>No sale involved.'}</div></div>`;
   const reference = !out && !unused;
   const columns = ['S.No', ...(reference ? [sale ? 'PO & Date' : lab ? 'Ref. No.' : 'Order / Ref.'] : []),
-    lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC','Process','Qty',
+    lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC',...(sale ? [] : ['Process']),'Qty',
     ...(returns ? ['Unit','Type'] : [bill ? 'Rate per unit' : 'Material rate','Amount (₹)'])];
   const lines = printLines(r);
   const rows = lines.flatMap((x,i) => {
@@ -98,7 +98,7 @@ function paper(r, saved) {
       [x.order && 'Ord. No: '+esc(x.order), x.refNo && 'Ref. No: '+esc(x.refNo)].filter(Boolean).join('<br>') || '—';
     const unit = esc(x.u || '');
     const cells = [i+1,...(reference ? [ref] : []),esc(x.item)+(first ? '<br>'+first : ''),esc(x.hsn || '—'),
-      esc(x.process), x.q + (returns ? '' : ' '+unit),
+      ...(sale ? [] : [esc(x.process)]), x.q + (returns ? '' : ' '+unit),
       ...(returns ? [unit,x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
         [money(x.r).slice(1),money(x.r*x.q).slice(1)])];
     const render = values => '<tr>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
@@ -135,8 +135,10 @@ function paper(r, saved) {
   const foot = `<div class="pair printSummary"><div>${bill ? '<b><u>Amount in words</u></b><br>Rupees '+amountWords(total) :
       returns ? '<b>Material / scrap returned</b><br>Customer-owned goods. No sale involved.' : note}</div><div>${summary.map(([key,v])=>
       row(key+'<span>'+(returns ? v : (key==='Round off' && v>0 ? '+' : '')+money(v).slice(1))+'</span>')).join('')}</div></div>`;
+  const widths = sale ? [5,16,33,10,10,12,14] :
+    reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15];
   const template = (part,last) => `<div class="sheet tradeSheet"><div class=copy></div>${head}
-    <div class=printItems><table><colgroup>${(reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15])
+    <div class=printItems><table><colgroup>${widths
       .map(w=>'<col class=width'+w+'>').join('')}</colgroup><thead><tr>${columns.map(c=>'<th>'+c+'</th>').join('')}</tr></thead>
     <tbody>${part.join('')}<tr class=space>${columns.map((c,i)=>'<td>'+(i===(reference?2:1)?'E &amp; O.E.'+(lab?'<br>'+note:''):'')+'</td>').join('')}</tr></tbody></table></div>
     ${last ? foot : ''}<div class=sign><div><u>Declaration</u><br>We declare that the particulars in this document are true and correct.</div>
