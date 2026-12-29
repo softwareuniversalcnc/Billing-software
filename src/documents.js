@@ -76,17 +76,22 @@ function billRows(stock) {
     returns:'Enter the weight to return in kg, then select Add. Close the job to return unmachined material.'
   }[k];
   const parent = {invoice:'delivery', sales:'orders', incoming:'out', delivery:'jobs', returns:'jobs'}[k];
+  const emptyLabel = {invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs',
+    delivery:'finished pieces', returns:'material or scrap'}[k];
+  const openLabel = {orders:'Open sales orders', jobs:'Open job orders',
+    delivery:'Open delivery challans', out:'Open supplier DC out'}[parent];
   $('#body').innerHTML = card(
     2,
     heading,
     (one('sales') ? '<div class="materialActions">'+btn('＋ Add item without PO', 'manualLine()')+'</div><div id=extras></div>' : '') +
-    '<p class="instruction">' + instructions +
-      (invoice ? '' : ' Edit added quantities in the same row.') + '</p>' +
-      (src.length || groupsByJob.length ? html : '<div class=hint>No pending ' +
-        ({invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs', delivery:'finished pieces', returns:'material or scrap'}[k]) +
-        ' for this ' + (one('incoming') ? 'supplier' : 'customer') + '.</div>' +
-        btn('Open ' + P.find(row => row[0] === parent)[1], "go('" + parent + "')", 'link')) +
-      '<div id=draft class=balance></div>',
+    (src.length || groupsByJob.length
+      ? '<p class="instruction">' + instructions +
+        (invoice ? '' : ' Edit added quantities in the same row.') + '</p>' + html
+      : '<div class="hint pendingEmpty"><span>No pending ' + emptyLabel +
+        ' for this ' + (one('incoming') ? 'supplier' : 'customer') + '.' +
+        (one('returns') ? ' Close the job to return unmachined material.' : '') + '</span>' +
+        btn(openLabel, "go('" + parent + "')", 'openSource') + '</div>') +
+    '<div id=draft class=balance></div>',
   );
   if (delivery) { offerMaterialReturn(); jobControls(groupsByJob); }
 
