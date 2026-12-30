@@ -50,7 +50,7 @@ function materialDraft() {
       const [weight, price] = box.querySelectorAll('input[type=number]');
       return {
         item: name,
-        hsn: item?.[4] || item?.[3],
+        hsn: item?.[3] || '—',
         q: +weight.value,
         kg: +weight.value,
         u: 'Kg',

@@ -109,6 +109,7 @@ const { chromium } = require('playwright'),
         await fill('f0', name);
         if (k === 'items') {
           await fill('f3', '8483');
+          if (production) await fill('f4', '8414');
           await fill('f5', 100);
         } else if (k !== 'process') await fill('f1', 'Test address');
         await click('form footer .primary');
@@ -158,7 +159,11 @@ const { chromium } = require('playwright'),
       }
       await fill('b0', 40);
       if (!production) await fill('discount', 10);
-      await save(production ? 'INV-0233' : 'INV-0004', production ? 4720 : 4248);
+      const linked = await save(production ? 'INV-0233' : 'INV-0004', production ? 4720 : 4248);
+      if (production) {
+        assert.equal(linked.picked[0].hsn,'8414');
+        assert.equal(await p.locator('.sheet tbody tr:first-child td:nth-child(4)').first().innerText(),'8414');
+      }
       await go('sales');
       assert.equal(await p.evaluate(() => src[0].left), 60);
       await go('jobs');
@@ -349,6 +354,8 @@ const { chromium } = require('playwright'),
       if (production) await p.locator('#extras input[type=number]').last().fill('100.35');
       const direct = await save(production ? 'INV-0235' : 'INV-0006', production ? 237 : 236);
       if (production) {
+        const materialCode = await p.evaluate(name => d.items.find(m=>m[0]===name)[4] || '—',direct.picked[0].item);
+        assert.equal(direct.picked[0].hsn,materialCode);
         assert.equal(direct.tax.round, 0.17);
         assert(!/Discount/.test(await p.innerText('.sheet')));
       }

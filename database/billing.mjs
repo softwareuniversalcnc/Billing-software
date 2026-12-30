@@ -423,6 +423,12 @@ async function documentChanges(tx, record, masters, prefs, commands) {
         else check(x.u === master.values[2], 'Item unit does not match the master.');
       }
     }
+    // Resolve after applying the order source, which may carry a labour HSN.
+    if (k === 'sales') {
+      x.hsn = master?.values[4] || '—';
+      x.hsnType = 'material';
+    }
+    if (unused) x.hsn = master.values[3] || '—';
     if (!cash && /^(nos\.?|pcs?|pieces?)$/i.test(x.u))
       check(Number.isSafeInteger(x.q), 'Pieces must be whole numbers.');
     commands.push(

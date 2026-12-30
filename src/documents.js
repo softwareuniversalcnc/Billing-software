@@ -161,13 +161,14 @@ function draft() {
       if (!added) return [];
     }
     return q ? [{ ...x, q, r:one('incoming') ? N('labour'+i) : x.r,
-      hsn: x.hsn || d.items.find(m => m[0] === x.item)?.[3] }] : [];
+      hsn: one('sales') ? d.items.find(m => m[0] === x.item)?.[4] || '—'
+        : x.hsn || d.items.find(m => m[0] === x.item)?.[3] }] : [];
   });
   for (let box of all('.extra')) {
     let [item, q, r] = box.querySelectorAll('select,input[type=number]'),
       m = d.items.find((x) => x[0] == item.value);
     if (q.value === '') continue;
-    list.push({ item: item.value, q: +q.value, r: +r.value, u: m[2], hsn: m[3] });
+    list.push({ item: item.value, q: +q.value, r: +r.value, u: m[2], hsn: m[4] || '—' });
   }
   $('#draft').innerHTML =
     '<b>' +

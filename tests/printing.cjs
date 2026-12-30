@@ -34,6 +34,21 @@ async function check(browser,width) {
         ...r.picked[0],jobOrderId:'job-'+Math.floor(i/4),customerOrder:'WO-'+Math.floor(i/4),
         customerRef:'REF-778',origin:'DC-'+String(12-i).padStart(4,'0'),q:10
       }));
+      const shaft = d.items.find(x=>x[0]==='Drive shaft');
+      shaft[3]='998898';
+      shaft[4]='8414';
+      if (['sales','delivery','invoice','out'].includes(kind)) {
+        for (const line of r.picked.filter(x=>x.item==='Drive shaft')) line.hsn='998898';
+      }
+      if (kind==='sales') {
+        r.picked[1].hsnType='material';
+        r.picked[1].hsn='8415';
+        r.picked[2].item='Missing master';
+      }
+      if (kind==='returns') {
+        d.log.push({id:'raw-test',k:'jobs',f:{order:'WO/782',ref:'REF-4'},picked:[{}, {item:'Drive shaft'}]});
+        Object.assign(r.picked[0],{originId:'raw-test',jobLine:1,hsn:'—'});
+      }
       r.sub=r.total=r.picked.reduce((s,x)=>s+x.q*x.r,0);
       if(bill){
         const half=Math.round(r.sub*9)/100, gross=+(r.sub+2*half).toFixed(2);
@@ -75,7 +90,10 @@ async function check(browser,width) {
       assert.equal(headings.includes('Process'),kind!=='sales',kind);
       assert.equal(await table.locator('col').count(),headings.length);
       assert(await table.locator('tbody tr').evaluateAll((rows,n)=>rows.every(r=>r.cells.length===n),headings.length));
+      const codes=await table.locator('tbody tr td:nth-child('+(headings.indexOf('HSN / SAC')+1)+')').allInnerTexts();
+      if(['delivery','invoice','returns','out'].includes(kind)) assert.equal(codes[0].trim(),'998898',kind);
       if(kind==='sales'){
+        assert.deepEqual(codes.slice(0,3),['8414','8415','—']);
         assert.deepEqual(headings,['S.No','PO & Date','Description of Goods','HSN / SAC','Qty','Rate per unit','Amount (₹)']);
         assert.doesNotMatch(await table.innerText(),/CNC turning|Boring|Milling/);
       }

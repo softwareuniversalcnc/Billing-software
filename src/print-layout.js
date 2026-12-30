@@ -10,13 +10,26 @@ function printLines(r) {
   const docs = new Map(d.log.map(doc => [doc.id,doc]));
   const groups = new Map();
   const lab = r.k === 'invoice';
-  for (const [i,x] of r.picked.entries()) {
+  const items = new Map(d.items.map(item => [item[0],item]));
+  for (const [i,saved] of r.picked.entries()) {
+    const x = {...saved};
     const origin = docs.get(x.originId);
     const line = lab ? origin?.picked[x.dcLine] ||
       origin?.picked.find(y => y.key && y.key === x.jobOrderLineKey) ||
       origin?.picked.find(y => y.item === x.item && y.job === x.job && y.process === x.process) : x;
     const id = lab ? x.jobOrderId || line?.originId : x.originId;
     const job = docs.get(id);
+    // Older sales lines stored the labour code. Never substitute it for a missing material code.
+    if (r.k === 'sales' && x.hsnType !== 'material') {
+      x.hsn = items.get(x.item)?.[4];
+    } else if (r.k === 'delivery' && r.movement === 'UNUSED_MATERIAL') {
+      x.hsn = items.get(x.item)?.[3];
+    } else if (r.k === 'returns' && /scrap$/i.test(x.ref) && job?.k === 'jobs') {
+      const raw = job.picked[x.jobLine ?? 0];
+      x.hsn = raw?.hsn || items.get(raw?.item)?.[3];
+    } else if ((lab || r.k === 'delivery' || r.k === 'returns') && (!x.hsn || x.hsn === '—')) {
+      x.hsn = items.get(x.item)?.[3];
+    }
     const order = job?.k === 'jobs' ? job.f.order : x.customerOrder || line?.customerOrder;
     const customerRef = (job?.k === 'jobs' ? job.f.ref : x.customerRef || line?.customerRef)?.trim();
     const ref = lab ? customerRef || order || line?.job || x.job : customerRef;
