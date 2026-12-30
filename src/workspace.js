@@ -512,6 +512,7 @@ function refresh() {
 function entry() {
   const items = d.items.filter(x => one('orders') ? x[1] === 'Sales item' :
     one('jobs') ? x[1] === 'Labour charge' : true);
+  $('#entry').classList.toggle('salesFields', one('orders'));
   const labels = {jobs:'Finished pieces ordered',orders:'Quantity ordered',out:'Quantity sent',
     purchase:'Quantity purchased',store:'Quantity'};
   $('#entry').innerHTML = (one('jobs') ?
@@ -521,7 +522,7 @@ function entry() {
     field('item', one('jobs') ? 'Raw material' : 'Item', '', items.map(x=>x[0]), 'required') +
     (one('jobs') ? num('weight','Received (kg)',0) +
       num('receivedNos','Received (Nos)',0) + num('raw','Material value (₹)',0) : '') +
-    (one('jobs','orders','out') ? field('proc','Process','',names('process')) : '') +
+    (one('jobs','out') ? field('proc','Process','',names('process')) : '') +
     (one('jobs') ? field('finished','Finished item','',items.map(x=>x[0])) +
       num('scrap','Estimated scrap per piece (kg)',0) : '') +
     num('q',labels[k] || 'Quantity',0) +
@@ -573,7 +574,7 @@ function current() {
     q: N('q'),
     r: N('rate'),
     u: m?.[2],
-    process: val('proc'),
+    ...(!one('orders') ? {process: val('proc')} : {}),
     ref: val('po'),
     date: val('pod'),
     finished: val('finished'),

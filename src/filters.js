@@ -23,7 +23,8 @@
   const lookupIds = /^(who|item|finished|proc|m\d+|p\d+)$/;
   let active = null,
     seq = 0;
-  function attach(s, parties = null) {
+  function attach(s) {
+    const partyFilter = s.id === 'partyFilter';
     const filter = s.closest('.filterFields');
     const label = filter ? s.parentElement : s.closest('label');
     if (!label || s.dataset.lookup) return;
@@ -33,7 +34,7 @@
     wrap.className = 'lookup';
     const uid = 'choices-' + ++seq;
     wrap.innerHTML =
-      searchBox(name, parties || filter ? s.options[0].text : 'Search ' + name.toLowerCase()) +
+      searchBox(name, partyFilter || filter ? s.options[0].text : 'Search ' + name.toLowerCase()) +
       '<div class=suggestions id="' +
       uid +
       '" role=listbox hidden></div>';
@@ -68,7 +69,7 @@
       input.blur();
       if (before !== s.selectedIndex) s.dispatchEvent(new Event('change', { bubbles: true }));
       close();
-      if (s.isConnected && !parties && !filter) calc();
+      if (s.isConnected && !partyFilter && !filter) calc();
     }
     function mark() {
       Array.from(panel.children).forEach((el, j) => el.classList.toggle('highlight', j === index));
@@ -79,29 +80,18 @@
       } else input.removeAttribute('aria-activedescendant');
     }
     function render(query) {
-      const contacts =
-        s.id === 'who'
-          ? supplier || (one('opening') && $('#side').selectedIndex)
-            ? d.suppliers
-            : d.customers
-          : null;
       const products =
         (filter && name === 'Item') || /^(item|finished|m\d+)$/.test(s.id)
           ? new Map(d.items.map((r) => [r[0], r]))
           : null;
       items = Array.from(s.options, (o, i) => {
-        const m = products?.get(o.value),
-          p = parties ? parties.find((row) => row[0] === o.value) : contacts?.[i];
-        const detail = m
-          ? 'IT-' + m[6] + ' · ' + m[2] + ' · ' + money(m[5])
-          : p
-            ? [p[1], p[2], p[3]].filter(Boolean).join(' · ')
-            : '';
+        const m = products?.get(o.value);
+        const detail = m ? 'IT-' + m[6] + ' · ' + m[2] + ' · ' + money(m[5]) : '';
         return { i, text: o.text, detail, code: m ? String(m[6]) : '' };
       }).filter((o) => {
         const prefix = norm(query);
         if (!prefix) return true;
-        if ((parties || filter) && o.i === 0) return false;
+        if ((partyFilter || filter) && o.i === 0) return false;
         return (
           norm(o.text).startsWith(prefix) ||
           (o.code && (o.code.startsWith(prefix) || ('it' + o.code).startsWith(prefix)))
@@ -359,7 +349,7 @@
             x.customerOrder,
             x.customerRef,
             x.item,
-            x.process,
+            one('sales') ? '' : x.process,
             x.date,
             x.fy,
             'IT-' + d.items.find((m) => m[0] === x.item)?.[6],
@@ -391,7 +381,7 @@
       fields: [
         cash
           ? ['Document', (r) => r.x.ref]
-          : inv
+          : inv || one('sales')
             ? null
             : ['Process', (r) => r.x.process],
         one('returns')

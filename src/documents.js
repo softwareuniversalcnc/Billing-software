@@ -12,7 +12,7 @@ function itemRows() {
     src.map((x,i) => {
       const id = d.items.find(m => m[0] === x.item)?.[6];
       const refs = [...new Set([x.origin, x.customerOrder || x.ref, x.customerRef].filter(Boolean))];
-      const detail = [id && 'IT-' + id, x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
+      const detail = [id && 'IT-' + id, !one('sales') && x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
       const label = esc(x.item + ' · ' + x.origin + (one('returns') ? ' · '+x.u : ''));
       return [
         one('delivery') ? '<b>'+esc(x.item)+'</b><br><small>'+esc(detail.join(' · '))+'</small>' :
@@ -128,7 +128,7 @@ function manualLine() {
   let a = d.items.filter((x) => x[1] == 'Sales item');
   if (!a.length) return alert('Add a sales item in Masters first.');
   let box = document.createElement('section');
-  box.className = 'extra';
+  box.className = 'extra salesFields';
   let n = ++manualSequence;
   box.innerHTML =
     grid(
@@ -138,9 +138,8 @@ function manualLine() {
         '',
         a.map((x) => x[0]),
       ) +
-        field('p' + n, 'Process', '', names('process')) +
-        num('u' + n, 'Quantity', 1) +
-        num('r' + n, 'Rate', a[0][5]),
+        num('u' + n, 'Quantity', '') +
+        num('r' + n, 'Rate per unit (₹)', a[0][5]),
     ) + btn('Remove', 'remove-extra', 'link');
   $('#extras').append(box);
   box.querySelector('select').onchange = (e) => {
@@ -165,9 +164,10 @@ function draft() {
       hsn: x.hsn || d.items.find(m => m[0] === x.item)?.[3] }] : [];
   });
   for (let box of all('.extra')) {
-    let [item, process, q, r] = box.querySelectorAll('select,input[type=number]'),
+    let [item, q, r] = box.querySelectorAll('select,input[type=number]'),
       m = d.items.find((x) => x[0] == item.value);
-    list.push({ item: item.value, process: process.value, q: +q.value, r: +r.value, u: m[2], hsn: m[3] });
+    if (q.value === '') continue;
+    list.push({ item: item.value, q: +q.value, r: +r.value, u: m[2], hsn: m[3] });
   }
   $('#draft').innerHTML =
     '<b>' +

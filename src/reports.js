@@ -148,7 +148,7 @@ function boot() {
         '</div></details>';
   }
   if (!ledger) {
-    attachPartyLookup($('#partyFilter'), vendor ? data.suppliers : data.customers);
+    attachPartyLookup($('#partyFilter'));
     $('#partyFilter').onchange = render;
   }
   $('#filters').oninput = render;

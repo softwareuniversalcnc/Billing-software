@@ -256,7 +256,7 @@ Non-GET requests require matching Origin. POST and PATCH require JSON. The Worke
 
 ## Printing and reports
 
-**Printing.** Sales bills, labour invoices against DC, finished/standalone delivery challans, material and scrap returns and supplier DC Out use the A4 trade template. Check header labels, column widths, body cells, continuation rows, pagination and totals together. The sales bill omits Process on paper and PDF. Keep the process on the saved record. Use the same output for current previews and saved-document reprints.
+**Printing.** Sales bills, labour invoices against DC, finished/standalone delivery challans, material and scrap returns and supplier DC Out use the A4 trade template. Check header labels, column widths, body cells, continuation rows, pagination and totals together. The sales bill omits Process on paper and PDF. Sales orders and sales bills no longer ask for a process. Preserve historical process values on existing records. Manual sales bill drafts now store item, quantity and rate. When restoring older drafts, skip the process in the second position. Use the same output for current previews and saved-document reprints.
 
 - Original, Duplicate and Triplicate can be selected independently. Check page numbering within each copy, signature space and PDF page count. Use one copy in the printer dialog when the preview already includes all desired sets.
 - Labour printing groups by customer reference, falling back to order details for older records. Three JOs with one reference and four DCs each should show one reference and all 12 DC numbers. Different charges retain their breakdown. Grouping must not merge the underlying ledger lines.

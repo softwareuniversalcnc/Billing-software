@@ -14,7 +14,7 @@ function needsSetup() {
       : [parties];
   if (one('opening') && (d.customers.length || d.suppliers.length)) return false;
   if (one('orders', 'jobs', 'out', 'purchase')) required.push('items');
-  if (one('orders', 'jobs', 'out')) required.push('process');
+  if (one('jobs', 'out')) required.push('process');
   const missing = required.find((key) => !d[key].length);
   const category = one('orders') ? 'Sales item' : one('jobs') ? 'Labour charge' : '';
   const itemMissing = category && !d.items.some((row) => row[1] === category);

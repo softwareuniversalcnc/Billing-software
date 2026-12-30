@@ -194,7 +194,12 @@
 }
 @media screen and (min-width:701px) {
   main form section:has(.grid > label:nth-child(4)) {container-type:inline-size}
-  main form .grid:not(:has(#yearHint)) {align-items:end}
+  main form .grid:not(:has(#yearHint, #order)) {align-items:end}
+  /* The reference hint belongs below the inputs, outside their alignment line. */
+  main form .grid:has(#order) {align-items:start}
+  main form .salesFields > .grid {
+    grid-template-columns:minmax(0,2fr) minmax(120px,1fr) minmax(144px,1fr);
+  }
   main form .grid:has(> label:nth-child(4):last-child, > label:nth-child(8):last-child, > label > :where(#receivedNos)) {
     grid-template-columns:repeat(4,minmax(0,1fr));
   }
@@ -208,6 +213,7 @@
   }
 }
 @media screen and (max-width:700px), screen and (pointer:coarse) and (max-width:930px) and (max-height:500px) {
+  main form .salesFields > .grid {grid-template-columns:minmax(0,1fr)}
   #entry > .row button.link {min-width:48%; min-height:46px}
   main form .grid:has(> label:nth-child(4):last-child, > label:nth-child(8):last-child, > label > :where(#receivedNos)) {grid-template-columns:minmax(0,1fr)}
 }

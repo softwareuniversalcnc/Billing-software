@@ -101,7 +101,10 @@
       for (const row of saved.extra) manualLine();
       const rows = saved.materials || saved.extra;
       all('.materialRow,.extra').forEach((box,i) => {
-        box.querySelectorAll(fields).forEach((el,j) => assign(el, rows[i][j]));
+        // Older manual sales drafts stored [item, process, quantity, rate].
+        const row = rows[i];
+        const values = one('sales') && row.length === 4 ? [row[0], row[2], row[3]] : row;
+        box.querySelectorAll(fields).forEach((el,j) => assign(el, values[j]));
       });
       if (one('incoming') && !saved.added) {
         // Migrate the earlier supplier receipt form by source ID.
@@ -120,6 +123,7 @@
     const groups = [...new Set(src.map(x => x.originId))];
     const positions = new Map(src.map((x,i) => [x.key,i]));
     for (const [id,v] of Object.entries(values)) {
+      if (one('orders') && id === 'proc') continue;
       if (one('delivery') && /^w\d+$/.test(id)) continue;
       const match = linkedId.exec(id);
       let name = id;

@@ -132,7 +132,8 @@ const { chromium } = require('playwright'),
       await pick('who', c);
       await fill('po', 'VX-90');
       await pick('item', i);
-      await pick('proc', proc);
+      if (production) assert.equal(await p.locator('#proc').count(), 0);
+      else await pick('proc', proc);
       await fill('q', 100);
       await click('#entry button.link');
       await save('SO-0002', 10000);
@@ -336,6 +337,10 @@ const { chromium } = require('playwright'),
       await go('sales');
       await pick('who', c);
       await click('#body button:has-text("without PO")');
+      if (production) {
+        assert.equal(await p.locator('#extras select').count(),1);
+        assert.equal(await p.locator('#extras input[type=number]').first().inputValue(),'');
+      }
       await p.locator('#extras input[type=number]').first().fill('2');
       await p.locator('#extras input[type=number]').last().fill('100');
       await fill('rate0', 0);
