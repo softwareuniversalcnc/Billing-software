@@ -461,3 +461,11 @@ body.reporting main {
     grid-column: 1/-1;
   }
 }
+
+.register .jobHeading td {background:#e8edf1;color:#212931;font-weight:600;text-align:left;overflow-wrap:anywhere}
+.register .jobHeading strong {margin-right:12px;font-size:1.08em}
+.registerWrap .register .jobHeading td {display:block;text-align:left}
+.registerWrap .register .jobHeading td:before {display:none}
+@media screen and (min-width:701px) {
+  .registerWrap .register .jobHeading td {display:table-cell}
+}

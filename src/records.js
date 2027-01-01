@@ -14,16 +14,18 @@ function needsSetup() {
       : [parties];
   if (one('opening') && (d.customers.length || d.suppliers.length)) return false;
   if (one('orders', 'jobs', 'out', 'purchase')) required.push('items');
-  if (one('jobs', 'out')) required.push('process');
+  const canReturn = one('jobs') && d.items.some(m => m[1] === 'Returnable items');
+  if (one('out') || (one('jobs') && !canReturn)) required.push('process');
   const missing = required.find((key) => !d[key].length);
   const category = one('orders') ? 'Sales item' : one('jobs') ? 'Labour charge' : '';
-  const itemMissing = category && !d.items.some((row) => row[1] === category);
+  const itemMissing = category ? !canReturn && !d.items.some(row=>row[1] === category)
+    : required.includes('items') && !d.items.some(row=>row[1] !== 'Returnable items');
   if (!missing && !itemMissing) return false;
   const key = missing || 'items';
   const noun = {
     customers: 'customer',
     suppliers: 'supplier',
-    items: itemMissing ? category.toLowerCase() : 'item',
+    items: itemMissing && category ? category.toLowerCase() : 'item',
     process: 'process',
   }[key];
   main.innerHTML =

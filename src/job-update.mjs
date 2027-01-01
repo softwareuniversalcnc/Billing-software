@@ -30,6 +30,12 @@ export function jobUpdate(data, job) {
     const pos = s.jobLine ?? (job.picked.length === 1 ? 0 : -1);
     const x = job.picked[pos];
     if (!x) fail('Cannot identify the original job line. No records were changed.');
+    if (s.returnable) {
+      if (used(s.key) && s.item !== x.item) fail('Keep the original item after a return.');
+      remember({...s, date:f.date, party:f.who, item:x.item, q:x.q, hsn:x.hsn || '—',
+        customerOrder:f.order, customerRef:f.ref, ref:f.order+' · Returnable'});
+      continue;
+    }
     const fields = { ...s, jobLine: pos, date: f.date, party: f.who, process: x.process,
       job: f.ref || f.order, customerOrder: f.order, customerRef: f.ref || '', lc: x.r };
     if (s.k === 'delivery') remember({ ...fields, ref: f.order, item: x.finished, q: x.q,

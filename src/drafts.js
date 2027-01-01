@@ -146,6 +146,7 @@
       if (saved.fixed.includes(id)) el.dataset.fixed = 'yes';
       if (el.hasAttribute('data-dc') && v) el.closest('section').style.background = '#edf9f4';
     }
+    if (one('items')) $('#f1').onchange();
     if (transaction) {
       if (one('jobs')) {
         $('#order').dataset.previous = val('order');

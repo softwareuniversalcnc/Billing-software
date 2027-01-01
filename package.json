@@ -10,7 +10,7 @@
     "test": "npm run build && node --test tests/production.test.mjs",
     "test:screens": "npm test && node tests/access.cjs && node tests/login.cjs && node tests/navigation.cjs && node tests/visibility.cjs && node tests/drafts.cjs && node tests/sales-layout.cjs && node tests/workflows.cjs --production && node tests/limits.cjs",
     "test:print": "npm run build && node tests/printing.cjs",
-    "test:db": "npm run build && node tests/workflows.cjs --production --database && node tests/limits.cjs --database && node tests/dashboard.cjs --database && node tests/materials.cjs --database && node tests/mixed-jobs.cjs --database",
+    "test:db": "npm run build && node tests/workflows.cjs --production --database && node tests/limits.cjs --database && node tests/dashboard.cjs --database && node tests/materials.cjs --database && node tests/mixed-jobs.cjs --database && node tests/returnables.cjs --database",
     "build:staging": "npm run build && node cloudflare/build.mjs",
     "test:staging": "npm run build:staging && node --test cloudflare/staging.test.mjs",
     "build:cloudflare": "npm test && npm run test:staging && node cloudflare/output.mjs",

@@ -1,4 +1,4 @@
-import { materialBook, changeJobStatus } from '../src/materials.mjs';
+import { materialBook, changeJobStatus, returnableSource, mixedReceipt } from '../src/materials.mjs';
 import { nextSerial } from '../src/numbering.mjs';
 import { jobUpdate } from '../src/job-update.mjs';
 import { randomUUID } from 'node:crypto';
@@ -118,6 +118,7 @@ function outputs(r, x, i, emit, items) {
       date: f.pod || f.date,
     });
   if (k === 'jobs') {
+    if (x.rawUnit === 'RETURNABLE') return emit(i,returnableSource(x,f,i));
     check(items.has(x.finished) && Number.isSafeInteger(x.q), 'Choose a finished item and whole pieces.');
     micro(x.weight);
     cents(x.raw);
@@ -146,7 +147,7 @@ function outputs(r, x, i, emit, items) {
 // Follow immutable source IDs, never display numbers (which repeat each year).
 async function reviseJob(tx, job, items, partyId, commands) {
   for (const x of job.picked) {
-    check(!x.key && items.has(x.item) && items.has(x.finished) && x.q > 0 &&
+    check(!x.key && items.has(x.item) && (x.rawUnit === 'RETURNABLE' || items.has(x.finished)) && x.q > 0 &&
       Number.isSafeInteger(x.q) && x.u === items.get(x.item).values[2], 'Check the original job lines.');
     micro(x.weight);
     micro(x.scrap);
@@ -284,8 +285,20 @@ async function documentChanges(tx, record, masters, prefs, commands) {
   ]);
   const prior = previous.rows[0];
   if (k === 'jobs') {
+    check(!mixedReceipt(picked), 'Use separate job orders for machining and returnable items.');
     check(!r.closed && !JSON.parse(prior?.header || '{}').closed, 'Reopen the job before editing.');
     for (const x of picked) {
+      if (x.rawUnit === 'RETURNABLE') {
+        const item = items.get(x.item)?.values;
+        check(!x.key && item?.[1] === 'Returnable items' && item[2] === 'Nos' && x.u === 'Nos' &&
+          Number.isSafeInteger(x.q) && x.q > 0 && x.q === x.receivedNos &&
+          !x.process && !x.finished && x.scrap === 0 && x.weight === 0 && x.raw === 0 && x.r === 0,
+          'Select a returnable item and enter a whole number received.');
+        x.hsn = item[3];
+        continue;
+      }
+      check(items.get(x.item)?.values[1] !== 'Returnable items' && items.get(x.finished)?.values[1] !== 'Returnable items',
+        'Returnable items cannot be machined.');
       check(['KG','NOS'].includes(x.rawUnit ?? 'KG'), 'Choose KG or NOS.');
       if (x.rawUnit === 'NOS') {
         check(Number.isSafeInteger(x.receivedNos) && x.receivedNos > 0 &&
@@ -385,6 +398,8 @@ async function documentChanges(tx, record, masters, prefs, commands) {
     );
     cents(x.r);
     let master = items.get(x.item);
+    if (!x.key && k !== 'opening' && master?.values[1] === 'Returnable items')
+      check(k === 'jobs' && x.rawUnit === 'RETURNABLE', 'Receive returnable items through Job orders.');
     if (x.key) {
       const a = available.get(x.key);
       check(
@@ -512,6 +527,8 @@ export async function saveWorkspace(db, input) {
               row[2] &&
               (!old || JSON.parse(old.details)[6] === row[6]),
           );
+          if (row[1] === 'Returnable items') check(row[2] === 'Nos' && +row[5] === 0,
+            'Returnable items are counted in Nos and have no charge.');
           cents(+row[5]);
           prefs.nextItem = Math.max(prefs.nextItem || 101, row[6] + 1);
         }

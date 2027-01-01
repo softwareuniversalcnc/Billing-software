@@ -20,7 +20,7 @@
     '" placeholder="' +
     esc(hint) +
     '"><button type="button" aria-label="Clear search" hidden>×</button></div>';
-  const lookupIds = /^(who|item|finished|proc|m\d+|p\d+)$/;
+  const lookupIds = /^(who|item|returnItem|finished|proc|m\d+|p\d+)$/;
   let active = null,
     seq = 0;
   function attach(s) {
@@ -385,7 +385,7 @@
             ? null
             : ['Process', (r) => r.x.process],
         one('returns')
-          ? ['Return type', (r) => (r.x.unmachined ? 'Unmachined material' : 'Scrap')]
+          ? ['Return type', (r) => (r.x.returnable ? 'Returnable items' : r.x.unmachined ? 'Unmachined material' : 'Scrap')]
           : !cash && !inv
             ? ['Item', (r) => r.x.item]
             : null,

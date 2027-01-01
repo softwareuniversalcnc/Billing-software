@@ -1,7 +1,28 @@
 const kgText = value => Number(value.toFixed(6)).toLocaleString('en-IN',{maximumFractionDigits:6}) + ' kg';
 const rawText = (line, n) => line.rawUnit === 'NOS' ? n.toLocaleString('en-IN')+' Nos' : kgText(n);
-const receivedText = line => rawText(line, line.rawUnit === 'NOS' ? line.receivedNos : line.weight);
+const receivedText = line => line.rawUnit === 'RETURNABLE' ? line.q+' Nos · Returnable' : rawText(line, line.rawUnit === 'NOS' ? line.receivedNos : line.weight);
 function syncReceiptMode() {
+  const direct = val('rawUnit') === 'RETURNABLE';
+  const regular = $('#entry > .grid');
+  const returns = $('#returnFields');
+  regular.hidden = direct;
+  returns.hidden = !direct;
+  for (const field of regular.querySelectorAll('select,input:not([role=combobox])')) {
+    field.disabled = direct;
+    if (direct) clearError(field);
+  }
+  for (const field of returns.querySelectorAll('select,input:not([role=combobox])')) {
+    field.disabled = !direct;
+    if (!direct) clearError(field);
+  }
+  const missing = direct ? !val('returnItem') : !val('item') || !val('proc');
+  const add = $('#entry [data-action^=addLine]');
+  if (add) add.disabled = missing;
+  if (direct) {
+    $('#receiptHint').textContent = missing ? 'Add a returnable item in Masters → Items first.' :
+      'Use a separate JO for machining. Return these items in batches through Material & scrap return.';
+    return;
+  }
   const pieces = val('rawUnit') === 'NOS';
   const q = $('#q');
   if (pieces !== q.readOnly) {
@@ -16,7 +37,7 @@ function syncReceiptMode() {
     field.closest('label').hidden = field.disabled;
     if (field.disabled) clearError(field);
   }
-  $('#receiptHint').textContent = pieces
+  $('#receiptHint').textContent = missing ? 'Add a labour charge item and process in Masters first.' : pieces
     ? 'One raw piece makes one finished piece. The finished count updates automatically.'
     : 'Enter the weight received and the number of finished pieces ordered.';
 }
@@ -25,6 +46,7 @@ function massGrid(rows) {
     '<div><dt>' + label + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>';
 }
 function jobFigures(x) {
+  if (x.rawUnit === 'RETURNABLE') return '';
   const m = materialBalance(x, x.q);
   if (x.rawUnit === 'NOS') return massGrid([
     ['Received',receivedText(x)], ['Finished pieces',rawText(x,x.q)],
@@ -98,7 +120,7 @@ function reviewDeliveryJob(job,rows,locked) {
   const verb = locked ? 'Job details' : close ? 'Close' : 'Reopen';
   show('<h2>'+verb+' '+esc(job.f.no)+'</h2><p>'+esc([party,'Order '+job.f.order,
     job.f.ref && 'Ref. '+job.f.ref,'FY '+job.fy].filter(Boolean).join(' · '))+'</p>'+
-    (rows.length>1 ? '<p>This applies to all '+rows.length+' items in this job order.</p>' : '')+
+    (rows.length>1 ? '<p>This applies to all '+rows.length+' machining lines in this job order.</p>' : '')+
     '<div id="reviewLines"></div><button type="button" class="primary" id="confirmJob"></button>');
   const confirmButton = $('#confirmJob');
   $('#reviewLines').innerHTML = rows.map(m => '<h3>'+esc(m.line.finished)+' · '+esc(m.line.process)+'</h3>'+

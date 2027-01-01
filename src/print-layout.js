@@ -111,8 +111,8 @@ function paper(r, saved) {
       [x.order && 'Ord. No: '+esc(x.order), x.refNo && 'Ref. No: '+esc(x.refNo)].filter(Boolean).join('<br>') || '—';
     const unit = esc(x.u || '');
     const cells = [i+1,...(reference ? [ref] : []),esc(x.item)+(first ? '<br>'+first : ''),esc(x.hsn || '—'),
-      ...(sale ? [] : [esc(x.process)]), x.q + (returns ? '' : ' '+unit),
-      ...(returns ? [unit,x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
+      ...(sale ? [] : [x.returnable ? '—' : esc(x.process)]), x.q + (returns ? '' : ' '+unit),
+      ...(returns ? [unit,x.returnable ? 'Returnable' : x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
         [money(x.r).slice(1),money(x.r*x.q).slice(1)])];
     const render = values => '<tr>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
     if (lab && x.charges.size > 1) {
@@ -141,7 +141,7 @@ function paper(r, saved) {
     }
     if (scrap) summary.push(['Scrap', weight(scrap)]);
     if (material) summary.push(['Material', weight(material)]);
-    if (pieces) summary.push(['Material', pieces+' Nos']);
+    if (pieces) summary.push([lines.some(x=>x.returnable) ? 'Items' : 'Material', pieces+' Nos']);
     totalLabel = pieces ? 'Total' : 'Total weight';
     final = [pieces && pieces+' Nos', (material || scrap) && weight(material+scrap)].filter(Boolean).join(' · ');
   } else summary.push(...(bill ? printedTaxes(r) : [['Material value',total]]));

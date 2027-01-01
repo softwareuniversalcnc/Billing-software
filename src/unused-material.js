@@ -6,7 +6,7 @@ function offerMaterialReturn() {
   button.type = 'button';
   button.textContent = '＋ DC without JO';
   button.onclick = () => {
-    if (!d.items.length) return warnEntry('Add the material in Masters → Items first.');
+    if (!d.items.some(x => x[1] !== 'Returnable items')) return warnEntry('Add the material in Masters → Items first.');
     if (picked.length && !confirm('Clear the finished pieces and start a separate material DC?')) return;
     src = [];
     $('#body').innerHTML = card(
@@ -30,7 +30,7 @@ function addMaterial() {
   box.className = 'materialRow';
   box.innerHTML =
     grid(
-      field('m' + n, 'Material', '', names('items')) +
+      field('m' + n, 'Material', '', d.items.filter(x => x[1] !== 'Returnable items').map(x => x[0])) +
         num('kg' + n, 'Weight (kg)', '') +
         num('price' + n, 'Material value per kg (₹)', ''),
     ) + '<button type="button" class="link">Remove</button>';

@@ -77,6 +77,7 @@ function inputIssue(el) {
   const source = /^[ab]\d+$/.test(id) ? src[Number(id.slice(1))] : null;
   if (n < 0 && el.min === '0') return 'Enter a positive value or clear this field.';
   if (source && n > source.left) return quantityIssue(source, source.left);
+  if (id === 'returnQty' && !Number.isSafeInteger(n)) return 'Enter a whole number of returnable items.';
   if (id === 'receivedNos' && !Number.isSafeInteger(n)) return 'Enter a whole number of raw pieces.';
   if (id === 'discount' && n > 100) return 'Discount cannot exceed 100%.';
   if (((id === 'q' && one('opening')) || /^a\d+$/.test(id)) && Number(n.toFixed(2)) !== n)
@@ -125,6 +126,12 @@ listen(document,
   true,
 );
 function validLine() {
+  if (one('jobs') && val('rawUnit') === 'RETURNABLE') {
+    if (!val('returnItem')) return warnEntry('Choose a returnable item first.');
+    if (!Number.isSafeInteger(N('returnQty')) || N('returnQty') <= 0)
+      return rejectEntry($('#returnQty'), 'Enter a whole number greater than zero.');
+    return true;
+  }
   const el = $('#q');
   if (!el) return false;
   if (el.dataset.limitError) return warnEntry(el.dataset.limitError, el);
@@ -165,9 +172,13 @@ function validDocument() {
   }
   if (one('purchase') && Math.abs(breakdown.round) >= 1)
     return warnEntry('Round off must be less than ₹1. Use Discount for a supplier discount.');
-  if (one('jobs') && picked.some(x => x.rawUnit === 'NOS' && (!Number.isSafeInteger(x.receivedNos) || x.q !== x.receivedNos)))
+  if (one('jobs') && mixedReceipt(picked))
+    return warnEntry('Use separate job orders for machining and returnable items.');
+  if (one('jobs') && picked.some(x => x.rawUnit !== 'RETURNABLE' && (!x.process || !x.finished)))
+    return warnEntry('Choose a process and finished item for machining.');
+  if (one('jobs') && picked.some(x => ['RETURNABLE','NOS'].includes(x.rawUnit) && (!Number.isSafeInteger(x.receivedNos) || x.q !== x.receivedNos)))
     return warnEntry('Check the received piece count.');
-  if (one('jobs') && picked.some(x => x.rawUnit !== 'NOS' && !(x.weight > x.scrap * x.q)))
+  if (one('jobs') && picked.some(x => (x.rawUnit ?? 'KG') === 'KG' && !(x.weight > x.scrap * x.q)))
     return warnEntry('Received weight must exceed estimated scrap. Check the values in kg.');
   const validSources = one('returns','delivery') ? materialBook(d).sources : d.sources;
   const seen = new Set();

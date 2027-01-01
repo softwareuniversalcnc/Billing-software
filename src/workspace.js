@@ -148,7 +148,7 @@ function masters(i = -1) {
               one('items')
                 ? [
                     '',
-                    ['Sales item', 'Labour charge', 'Consumable'],
+                    ['Sales item', 'Labour charge', 'Consumable', 'Returnable items'],
                     ['Nos', 'Kg', 'Litre', 'Metre', 'Set'],
                     '',
                     '',
@@ -194,6 +194,9 @@ function masters(i = -1) {
     if (!name || d[k].some((v, j) => j !== i && v[0].toLowerCase() === name.toLowerCase()))
       return alert('Please use a unique name.');
     $('#f0').value = name;
+    if (i >= 0 && one('items') && (r[1] === 'Returnable items') !== (val('f1') === 'Returnable items') &&
+        d.log.some(doc => doc.picked.some(line => line.item === r[0] || line.finished === r[0])))
+      return alert('Keep the original category for recorded items. Add a new item instead.');
     if (i >= 0 && one('items') && d.sources.some((x) => x.item == r[0]) && name !== r[0])
       return alert('This item is linked to saved records. Keep its name unchanged.');
     if (i >= 0 && one('customers', 'suppliers'))
@@ -206,6 +209,20 @@ function masters(i = -1) {
     if (!(await persist())) return;
     masters();
   };
+  if (one('items')) {
+    $('#f1').onchange = () => {
+      const counted = val('f1') === 'Returnable items';
+      if (counted) {
+        $('#f2').value = 'Nos';
+        $('#f2').dispatchEvent(new Event('change',{bubbles:true}));
+        $('#f5').value = '0';
+      }
+      $('#f2').disabled = counted;
+      $('#f5').closest('label').hidden = counted;
+      $('#f5').disabled = counted;
+    };
+    $('#f1').onchange();
+  }
   if (i >= 0) $('#f0').focus();
 }
 async function removeMaster(i) {
@@ -494,7 +511,7 @@ function refresh() {
   } else if (one('opening'))
     $('#body').innerHTML = card(2, 'Opening amount', grid(num('q', 'Amount (₹)', 10000)));
   else {
-    $('#body').innerHTML = card(2, one('jobs') ? 'Material & finished pieces' : 'Item details',
+    $('#body').innerHTML = card(2, one('jobs') ? 'Job order items' : 'Item details',
       '<div id=entry></div><div id=lines></div>');
     entry();
   }
@@ -511,13 +528,13 @@ function refresh() {
 }
 function entry() {
   const items = d.items.filter(x => one('orders') ? x[1] === 'Sales item' :
-    one('jobs') ? x[1] === 'Labour charge' : true);
+    one('jobs') ? x[1] === 'Labour charge' : x[1] !== 'Returnable items');
   $('#entry').classList.toggle('salesFields', one('orders'));
   const labels = {jobs:'Finished pieces ordered',orders:'Quantity ordered',out:'Quantity sent',
     purchase:'Quantity purchased',store:'Quantity'};
   $('#entry').innerHTML = (one('jobs') ?
-    '<div class="receiptMode"><label>Raw material unit<select id="rawUnit"'+(updating >= 0 ? ' disabled' : '')+
-    '><option value="KG">KG · By weight</option><option value="NOS">NOS · By pieces</option></select></label>'+
+    '<div class="receiptMode"><label>Receipt type<select id="rawUnit"'+(updating >= 0 ? ' disabled' : '')+
+    '><option value="KG">KG · By weight</option><option value="NOS">NOS · By pieces</option><option value="RETURNABLE">Returnable items</option></select></label>'+
     '<small id="receiptHint"></small></div>' : '') + grid(
     field('item', one('jobs') ? 'Raw material' : 'Item', '', items.map(x=>x[0]), 'required') +
     (one('jobs') ? num('weight','Received (kg)',0) +
@@ -528,10 +545,21 @@ function entry() {
     num('q',labels[k] || 'Quantity',0) +
     (one('store') ? '' : num('rate', one('out') ? 'Material value per unit (₹)' :
       one('jobs') ? 'Labour per piece (₹)' : 'Rate per unit (₹)',items[0]?.[5] ?? 0))
-  ) + '<div id=details></div>' +
+  ) + (one('jobs') ? '<div id="returnFields" hidden>' +
+    field('returnItem','Returnable item','',d.items.filter(m=>m[1]==='Returnable items').map(m=>m[0])) +
+    num('returnQty','Quantity received (Nos)','') + '</div>' : '') + '<div id=details></div>' +
     row('<small id=unit></small>' + btn('＋ Add to list','addLine()','link'));
   if (one('jobs')) {
     $('#rawUnit').value = updating >= 0 ? lines[jobLine].rawUnit ?? 'KG' : 'KG';
+    $('#returnQty').step = '1';
+    $('#returnQty').placeholder = '0';
+    $('#returnQty').required = false;
+    const returnOnly = lines.length ? lines[0].rawUnit === 'RETURNABLE' : !items.length || !d.process.length;
+    if (returnOnly) {
+      $('#rawUnit').value = 'RETURNABLE';
+      $('#rawUnit').disabled = true;
+    }
+    if (!returnOnly && lines.length) $('#rawUnit option[value="RETURNABLE"]').remove();
     $('#receivedNos').step = '1';
     $('#rawUnit').onchange = calc;
   }
@@ -539,19 +567,28 @@ function entry() {
   if ($('#item'))
     $('#item').onchange = () => {
       $('#q').step = one('jobs') || isPieces(current().u) ? 1 : 'any';
-      if ($('#rate')) $('#rate').value = items[$('#item').selectedIndex][5];
+      if ($('#rate') && $('#item').selectedIndex >= 0) $('#rate').value = items[$('#item').selectedIndex][5];
       calc();
     };
   if (one('jobs') && updating >= 0) {
     const x = lines[jobLine];
-    for (const key of ['item','weight','raw','finished','scrap','q']) $('#' + key).value = x[key];
-    $('#receivedNos').value = x.receivedNos ?? 0;
-    $('#proc').value = x.process;
-    $('#rate').value = x.r;
+
+    if (x.rawUnit === 'RETURNABLE') {
+      $('#returnItem').value = x.item;
+      $('#returnQty').value = x.q;
+    } else {
+      for (const key of ['item','weight','raw','finished','scrap','q']) $('#' + key).value = x[key];
+      $('#receivedNos').value = x.receivedNos ?? 0;
+      $('#proc').value = x.process;
+      $('#rate').value = x.r;
+    }
     $('#entry [data-action^=addLine]').remove();
     $('form footer .primary').textContent = 'Review changes';
-    $('#lines').innerHTML = lines.length > 1 ? table('Job line|Finished item|Pieces|', lines.map((line,i) =>
-      [i+1, esc(line.finished), line.q, i === jobLine ? 'Editing' : btn('Edit', 'job-line:' + i, 'link')])) : '';
+    $('#lines').innerHTML = lines.length > 1 ? table('Job line|Item|Pieces|', lines.map((line,i) =>
+      [i+1, esc(line.finished || line.item), line.q, i === jobLine ? 'Editing' : btn('Edit', 'job-line:' + i, 'link')])) : '';
+  } else if (one('jobs') && lines[0]?.rawUnit === 'RETURNABLE') {
+    $('#lines').innerHTML = table('Returnable item|Received|', lines.map((x,i) =>
+      [esc(x.item), x.q+' Nos', btn('Remove','remove-line:'+i,'link')]));
   } else $('#lines').innerHTML = lines.length
     ? table(
         'Added item|Qty|Value|',
@@ -567,6 +604,11 @@ function entry() {
 }
 
 function current() {
+  if (one('jobs') && val('rawUnit') === 'RETURNABLE') {
+    const item = val('returnItem'), q = N('returnQty');
+    return {item, rawUnit:'RETURNABLE', receivedNos:q, q, u:'Nos', r:0, weight:0, raw:0, scrap:0,
+      hsn:d.items.find(m=>m[0]===item)?.[3]};
+  }
   let item = val('item'),
     m = d.items.find((x) => x[0] == item);
   return {
@@ -603,10 +645,9 @@ function addLine() {
 function calc() {
   if (!$('#amount')) return;
   if (one('jobs') && $('#rawUnit')) syncReceiptMode();
-  let q = N('q'),
-    x = current();
+  const x = current(), q = x.q;
   if ($('#details')) $('#details').innerHTML = one('jobs') ? jobFigures(x) : '';
-  if ($('#unit')) $('#unit').textContent = one('jobs') ? 'Finished pieces · Nos' : x.u ? 'Unit · ' + x.u : '';
+  if ($('#unit')) $('#unit').textContent = x.rawUnit === 'RETURNABLE' ? 'Return via material DC' : one('jobs') ? 'Finished pieces · Nos' : x.u ? 'Unit · ' + x.u : '';
   picked = flow
     ? draft()
     : multi
@@ -644,6 +685,11 @@ function calc() {
   }
   if (!flow && !one('opening')) $('form footer .primary').disabled = !picked.length;
   if (tax) return;
+  if (one('jobs') && (picked.length ? picked.every(line=>line.rawUnit==='RETURNABLE') : x.rawUnit==='RETURNABLE')) {
+    $('#amount').innerHTML = row('<b>Returnable items received</b><span class=total>' +
+      picked.reduce((n,line)=>n+line.q,0)+' Nos</span>');
+    return;
+  }
   $('#amount').innerHTML =
     row(
       '<b>' +
@@ -699,6 +745,9 @@ async function save(e) {
     };
   if (tax) rec.tax = breakdown;
   if (one('jobs')) {
+    if (f.rawUnit === 'RETURNABLE') {
+      for (const key of ['weight','raw','proc','finished','scrap','rate','item','q']) delete f[key];
+    } else { delete f.returnItem; delete f.returnQty; }
     delete f[f.rawUnit === 'NOS' ? 'weight' : 'receivedNos'];
     f.order = f.order.trim();
     f.ref = f.ref.trim();
@@ -758,7 +807,10 @@ async function save(e) {
         process: x.process,
         date: f.pod || f.date,
       });
-    if (one('jobs')) {
+    if (one('jobs') && x.rawUnit === 'RETURNABLE') {
+      const line = returnableSource(x,f,picked.indexOf(x));
+      source(line.k,line.ref,line.item,line.q,line.r,line.u,line);
+    } else if (one('jobs')) {
       let a = {
         process: x.process,
         jobLine: picked.indexOf(x), customerOrder: f.order, customerRef: f.ref,
@@ -858,6 +910,17 @@ async function viewSaved(r) {
   }
 }
 function preview(r, saved = false) {
+  if (r.k === 'jobs' && r.picked[0].rawUnit === 'RETURNABLE') {
+    const balances = r.picked.map((line,i) => {
+      const source = d.sources.find(s=>s.originId===r.id && s.returnable && s.jobLine===i);
+      const used = d.used[source?.key] || 0;
+      return [esc(line.item),line.q+' Nos',used+' Nos',(line.q-used)+' Nos'];
+    });
+    return show((saved ? '<div class=balance>✓ Saved '+esc(documentNumber(r.f.no))+'</div>' : '') +
+      '<h2>'+esc(r.f.who)+'</h2><p>'+esc([r.f.no,r.f.order,r.f.ref,r.f.date].filter(Boolean).join(' · '))+'</p>'+
+      table('Returnable item|Received|Returned|Pending',balances)+
+      btn('Open material & scrap return',"go('returns')",'primary'));
+  }
   if (r.k === 'payment' && r.f.method === 'Cheque') return chequePreview(r,saved);
   if (['sales', 'invoice', 'delivery', 'returns', 'out'].includes(r.k)) return paper(r, saved);
   let deliveries =

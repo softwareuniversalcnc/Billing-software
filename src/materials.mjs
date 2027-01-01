@@ -1,3 +1,13 @@
+export function mixedReceipt(lines) {
+  return lines.some(x=>x.rawUnit === 'RETURNABLE') && lines.some(x=>x.rawUnit !== 'RETURNABLE');
+}
+
+// Returnables have a single counted balance and never produce a machining source.
+export function returnableSource(line, f, jobLine) {
+  return {k:'returns', returnable:true, jobLine, item:line.item, q:line.q, u:'Nos', r:0,
+    hsn:line.hsn || '—', customerOrder:f.order, customerRef:f.ref, ref:f.order + ' · Returnable'};
+}
+
 // Allocate from cumulative piece counts so splitting a batch never loses rounding residuals.
 export function materialBalance(line, delivered) {
   const kg = n => +n.toFixed(6);
@@ -28,6 +38,10 @@ export function materialBook(data) {
   const sources = [];
   for (const x of data.sources) {
     if (!['delivery','returns'].includes(x.k)) { sources.push(x); continue; }
+    if (x.k === 'returns' && x.returnable) {
+      if (jobs.get(x.originId)?.picked[x.jobLine ?? 0]?.rawUnit === 'RETURNABLE') sources.push(x);
+      continue;
+    }
     const info = lines.get(key(x));
     if (!info) continue;
     if (x.k === 'delivery') {
@@ -47,7 +61,7 @@ export function changeJobStatus(data, id, close) {
   const job = data.log.find(r => r.k === 'jobs' && r.id === id);
   if (!job || !!job.closed === close) throw Error('Job status changed. Refresh the job list.');
   const lines = materialBook(data).lines.filter(x => x.job.id === id);
-  if (lines.length !== job.picked.length) throw Error('Check the original job lines before closing.');
+  if (!lines.length || lines.length !== job.picked.length) throw Error('Check the original job lines before closing.');
   const material = [];
   for (const row of lines) {
     if (!close && row.materialReturned) throw Error('Unmachined material was already returned. This job cannot be reopened.');

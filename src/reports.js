@@ -3,7 +3,7 @@ const types = [
   ['bills', 'Billwise ledger', 'Sales bills, invoices against DC and supplier DC Out.'],
   ['sales', 'Sales register', 'Review sales bills and labour invoices raised against delivery challans.'],
   ['purchase', 'Purchase register', 'Review purchase bills received from suppliers.'],
-  ['jobs', 'Job order material status', 'Review material received, finished pieces and scrap by job order.'],
+  ['jobs', 'Job order material status', 'Track deliveries, scrap, unmachined material and returnable items by job order.'],
   ['supplier', 'Supplier DC status', 'Compare outward challans with quantities received from suppliers.'],
   ['orders', 'Sales order status', 'See deliveries and balances for each sales order.'],
 ];
@@ -374,10 +374,10 @@ function render() {
       $('#selectedCount').textContent = chosen.length ? '· ' + chosen.length + ' selected' : '· All';
     const type = ['jobs', 'out', 'orders'][mode - 4];
     head(
-      mode === 5 ? 'Supplier' : 'Customer',
-      'Order / reference',
+      mode === 5 ? 'Supplier' : type === 'jobs' ? 'Material / movement' : 'Customer',
+      type === 'jobs' ? 'Details / DC' : 'Order / reference',
       'Item',
-      type === 'jobs' ? 'Ordered / generated' : 'Ordered',
+      type === 'jobs' ? 'Received / due' : 'Ordered',
       mode === 5 ? 'Received' : mode === 6 ? 'Delivered' : 'Returned',
       'Pending',
       'Status',
@@ -386,21 +386,30 @@ function render() {
       pending = 0,
       docs = new Set();
     for (let r of records.filter((r) => r.k === type && (!chosen.length || chosen.includes(r.id)))) {
-      for (let x of sourceMap.get(r.id) || []) {
-        if (x.k === 'returns' && !x.ref.endsWith('Scrap') && !x.unmachined) continue;
+      const jobReport = type === 'jobs';
+      const jobSources = sourceMap.get(r.id) || [];
+      // Group by immutable JO id; database source order can vary after edits.
+      const ordered = jobReport ? [...jobSources].sort((a,b)=>(a.jobLine ?? 0)-(b.jobLine ?? 0)) : jobSources;
+      const details = [], deliveries = [], scraps = [], unused = [], returns = [];
+      const outputs = new Map(ordered.filter(x=>x.k==='delivery').map(x=>[x.jobLine ?? 0,x]));
+      const identity = [docRef(r), r.f.who, 'Order '+r.f.order,
+        r.f.ref && r.f.ref !== r.f.order && 'Ref. '+r.f.ref, dateLabel(r.f.date)].filter(Boolean);
+      for (let x of ordered) {
+        if (x.k === 'returns' && !x.ref.endsWith('Scrap') && !x.unmachined && !x.returnable) continue;
         const line = r.picked[x.jobLine ?? 0];
-        const output = type === 'jobs' && sourceMap.get(r.id).find(s =>
-          s.k === 'delivery' && (s.jobLine ?? 0) === (x.jobLine ?? 0));
-        const mass = output && materialBalance(line, sum(moves(output), m => m.x.q));
+        const output = outputs.get(x.jobLine ?? 0);
+        const delivered = output ? sum(moves(output), m => m.x.q) : 0;
+        const mass = output && materialBalance(line, delivered);
         const closed = x.k === 'delivery' && r.closed;
-        const capacity = x.k === 'returns' && !x.unmachined ? mass.scrap : x.q;
+        const scrap = x.k === 'returns' && !x.unmachined && !x.returnable;
+        const capacity = scrap ? mass?.scrap ?? 0 : x.q;
         const actions = moves(x),
           used = sum(actions, (m) => m.x.q),
           left = closed ? 0 : Math.max(0, +(capacity - used).toFixed(6));
         if (
           !status(left) ||
           !matches(
-            [r.f.who, docRef(r), r.f.order, r.f.ref, x.item, x.ref, x.process, ...actions.map((m) => docRef(m.r))].join(
+            [r.f.who, docRef(r), r.f.order, r.f.ref, x.item, x.ref, x.process, jobReport ? line?.item : '', jobReport ? line?.finished : '', ...actions.map((m) => docRef(m.r))].join(
               ' ',
             ),
           )
@@ -409,49 +418,38 @@ function render() {
         count++;
         docs.add(r.id);
         if (left > 0) pending++;
-        const category =
-          x.k === 'delivery'
-            ? 'Finished'
-            : x.k === 'returns'
-              ? x.ref.endsWith('Scrap')
-                ? 'Scrap'
-                : 'Unmachined material'
-              : '';
-        const ref = [
-          x.k === 'delivery'
-            ? 'Received ' + receivedText(line) + ' · Raw used ' + rawText(line,mass.raw) + ' · ' + (closed ? 'Unmachined ' : 'Raw left ') + rawText(line,mass.remaining)
-            : '',
-          docRef(r),
-          r.f.order && r.f.order !== r.f.no ? r.f.order : '',
-          r.f.ref,
-          dateLabel(r.f.date),
-        ]
-          .filter(Boolean)
-          .join(' · ');
-        add([
-          r.f.who,
-          ref,
-          [category === x.item ? '' : category, x.item, x.process].filter(Boolean).join(' · '),
-          qLabel(capacity, x.u),
-          qLabel(used, x.u),
-          qLabel(left, x.u),
+        const category = x.returnable ? 'Returnable' : x.unmachined ? 'Unmachined material' :
+          scrap ? 'Scrap' : jobReport ? 'Finished' : '';
+        const label = [category, scrap ? line.finished : x.item, x.process].filter(Boolean).join(' · ');
+        const ref = !jobReport ? [docRef(r),r.f.order && r.f.order !== r.f.no ? r.f.order : '',r.f.ref,
+          dateLabel(r.f.date)].filter(Boolean).join(' · ') :
+          scrap ? qLabel(delivered,'Nos')+' × '+line.scrap+' kg' :
+          x.returnable ? 'Return unchanged' : x.unmachined ? 'After closing' :
+          'Received '+receivedText(line)+' · Raw used '+rawText(line,mass.raw)+' · '+
+          (closed ? 'Unmachined ' : 'Raw left ')+rawText(line,mass.remaining);
+        const cells = [jobReport ? (x.returnable ? 'Returnable item' : scrap ? 'Scrap generated' :
+          x.unmachined ? 'Unmachined' : line.item) : r.f.who, ref, label,
+          qLabel(capacity,x.u), qLabel(used,x.u), qLabel(left,x.u),
           closed ? 'Closed' + (mass.pieces ? ' · ' + mass.pieces + ' short' : '') :
-            left > 0 ? 'Pending' : x.k === 'returns' && !r.closed ? 'Up to date' : 'Completed',
-        ]);
-        if (detailed)
-          for (let m of actions)
-            add(
-              [
-                '↳ ' + kind(m.r),
-                docRef(m.r),
-                dateLabel(m.r.f.date),
-                '',
-                qLabel(m.x.q, x.u),
-                '',
-                m.r.k !== 'delivery' && m.x.kg ? m.x.kg + ' kg' : '',
-              ],
-              'detail',
-            );
+            left > 0 ? 'Pending' : scrap && !r.closed ? 'Up to date' : 'Completed'];
+        if (jobReport) (scrap ? scraps : x.unmachined ? unused : details).push(cells);
+        else add(cells);
+        if (detailed) for (const m of actions) {
+          const row = ['↳ ' + kind(m.r), docRef(m.r), dateLabel(m.r.f.date)+(jobReport ? ' · '+x.item : ''),
+            '',qLabel(m.x.q,x.u),'',m.r.k !== 'delivery' && m.x.kg ? m.x.kg+' kg' : ''];
+          if (jobReport) (x.k==='delivery' ? deliveries : returns).push({row, date:m.r.f.date, no:m.r.f.no});
+          else add(row,'detail');
+        }
+      }
+      if (jobReport && (details.length || scraps.length || unused.length)) {
+        const list = entries => entries.sort((a,b)=>byName(a.date,b.date)||byName(a.no,b.no))
+          .forEach(entry=>add(entry.row,'detail'));
+        add([...identity, ...Array(headers.length-identity.length).fill('')], 'jobHeading');
+        details.forEach(row=>add(row));
+        list(deliveries);
+        scraps.forEach(row=>add(row));
+        unused.forEach(row=>add(row));
+        list(returns);
       }
     }
     stat(type === 'out' ? 'Outward DCs' : 'Orders', docs.size);
@@ -496,8 +494,9 @@ function reportTable(rows, screen = false) {
     '</tr></thead><tbody>' +
     rows
       .map(
-        ({ cells, style }) =>
-          '<tr class="' +
+        ({ cells, style }) => style === 'jobHeading'
+          ? '<tr class="jobHeading"><td colspan="'+headers.length+'"><strong>'+esc(cells[0])+'</strong> '+esc(cells.slice(1).filter(Boolean).join(' · '))+'</td></tr>'
+          : '<tr class="' +
           style +
           '">' +
           cells
@@ -580,8 +579,8 @@ function printReport() {
   let page = [],
     space = 0;
   for (let r of rows) {
-    const cost = wide ? 2.7 : Math.max(1.1, ...r.cells.map((v) => Math.ceil(String(v).length / 20)));
-    if (page.length && space + cost > 21) {
+    const cost = r.style === 'jobHeading' ? 1.6 : wide ? 2.7 : Math.max(1.1, ...r.cells.map((v) => Math.ceil(String(v).length / 20)));
+    if (page.length && space + cost + (r.style === 'jobHeading' ? 5 : 0) > 21) {
       chunks.push(page);
       page = [];
       space = 0;

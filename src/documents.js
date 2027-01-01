@@ -12,11 +12,11 @@ function itemRows() {
     src.map((x,i) => {
       const id = d.items.find(m => m[0] === x.item)?.[6];
       const refs = [...new Set([x.origin, x.customerOrder || x.ref, x.customerRef].filter(Boolean))];
-      const detail = [id && 'IT-' + id, !one('sales') && x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
+      const detail = [id && 'IT-' + id, x.returnable && (x.q+' received · '+(x.q-x.left)+' returned'), !one('sales') && x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
       const label = esc(x.item + ' · ' + x.origin + (one('returns') ? ' · '+x.u : ''));
       return [
         one('delivery') ? '<b>'+esc(x.item)+'</b><br><small>'+esc(detail.join(' · '))+'</small>' :
-        '<b>' + (x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + (one('returns') ? ' ('+esc(x.u)+')' : '') + '</b><br>' +
+        '<b>' + (x.returnable ? 'Returnable · ' : x.unmachined ? 'Unmachined · ' : '') + esc(x.item) + (one('returns') ? ' ('+esc(x.u)+')' : '') + '</b><br>' +
           esc(refs.join(' · ')) + ' · ' + esc(x.date.split('-').reverse().join('/')) +
           '<br><small>' + esc(detail.join(' · ')) + '</small>',
         '<input aria-label="' + quantity + ' · ' + label + '" id=b' + i +
@@ -66,7 +66,7 @@ function billRows(stock) {
   const groupsByJob = delivery ? deliveryGroups(stock) : [];
   const heading = {
     invoice:'Choose delivery challans to invoice', sales:'Open purchase orders',
-    incoming:'Items received from supplier', delivery:'Finished pieces to deliver', returns:'Material & scrap to return'
+    incoming:'Items received from supplier', delivery:'Finished pieces to deliver', returns:'Material, scrap & returnable items'
   }[k];
   const instructions = {
     invoice:'Select a DC to include all its items. Only labour is charged.',
@@ -77,7 +77,7 @@ function billRows(stock) {
   }[k];
   const parent = {invoice:'delivery', sales:'orders', incoming:'out', delivery:'jobs', returns:'jobs'}[k];
   const emptyLabel = {invoice:'delivery challans', sales:'purchase orders', incoming:'supplier DCs',
-    delivery:'finished pieces', returns:'material or scrap'}[k];
+    delivery:'finished pieces', returns:'material, scrap or returnable items'}[k];
   const openLabel = {orders:'Open sales orders', jobs:'Open job orders',
     delivery:'Open delivery challans', out:'Open supplier DC out'}[parent];
   $('#body').innerHTML = card(

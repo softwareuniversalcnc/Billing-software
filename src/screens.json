@@ -52,14 +52,14 @@
     "key": "jobs",
     "title": "Job orders",
     "group": "Labour charges",
-    "description": "Record material received and what you’ll return after machining.",
+    "description": "Record material for machining or items to return unchanged.",
     "path": "job-orders"
   },
   {
     "key": "returns",
     "title": "Material & scrap return",
     "group": "",
-    "description": "Record scrap and unmachined material returned to the customer.",
+    "description": "Return scrap, unmachined material, trays and other returnable items.",
     "path": "material-scrap-return"
   },
   {

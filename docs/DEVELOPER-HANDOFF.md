@@ -1,6 +1,6 @@
 # Universal CNC billing • developer and agent handoff
 
-This guide describes the application at commit `1f3e5fc` on `cloudflare-prod`, including KG and NOS job orders. The business name shown on screens and printed documents is **Universal Automation**. One administrator uses the app across desktop and phone. Two devices can save at nearly the same time.
+This guide describes the application on `cloudflare-prod`, including machining and returnable job orders. The business name shown on screens and printed documents is **Universal Automation**. One administrator uses the app across desktop and phone. Two devices can save at nearly the same time.
 
 **First session** · [Local workspace](#local-workspace) · [Code map](#code-map) · [Business workflows](#business-workflows) · [Job order calculations](#job-order-calculations) · [Saving and storage](#saving-and-storage) · [API](#api) · [Printing and reports](#printing-and-reports) · [Verification](#verification) · [Release and recovery](#release-and-recovery)
 
@@ -80,7 +80,7 @@ The mobile layout activates at 700 px or below and in short coarse-pointer lands
 
 ### Setup and navigation
 
-Start in `/settings/` for company and bank information. Use Masters to add customers, suppliers, processes and items. Sales orders need a **Sales item**. Job orders use **Labour charge** items. Add opening balances for existing customer receivables or supplier payables. The signed-in landing page is `/dashboard/`. Reports are under `/reports/`.
+Start in `/settings/` for company and bank information. Use Masters to add customers, suppliers, processes and items. Sales orders need a **Sales item**. Machining job orders use **Labour charge** items. Trays, sacks and similar goods use **Returnable items** on a separate job order. Add opening balances for existing customer receivables or supplier payables. The signed-in landing page is `/dashboard/`. Reports are under `/reports/`.
 
 | Internal key | Route | Series | Effect of saving |
 | --- | --- | --- | --- |
@@ -90,9 +90,9 @@ Start in `/settings/` for company and bank information. Use Masters to add custo
 | `opening` | `/opening-balances/` | OB | Customer collection or supplier payment balance |
 | `orders` | `/sales-orders/` | SO | Customer purchase order lines available for billing |
 | `sales` | `/sales-invoice/` | INV | Consumes selected SO quantities and creates a customer receivable. Manual lines without PO are allowed |
-| `jobs` | `/job-orders/` | JO | Raw material, planned pieces, scrap rate and labour rate per line |
+| `jobs` | `/job-orders/` | JO | Machining receipts or a separate receipt of returnable items |
 | `delivery` | `/delivery-challan/` | DC | Consumes finished pieces and opens labour invoicing. Separate unused-material mode is described below |
-| `returns` | `/material-scrap-return/` | DC | Consumes scrap and unmachined balances without charging labour |
+| `returns` | `/material-scrap-return/` | DC | Records returns of scrap, unmachined material and returnable items |
 | `invoice` | `/invoice-against-dc/` | INV | Bills complete selected DCs and creates a customer receivable |
 | `out` | `/supplier-dc-out/` | SDCOUT | Tracks material sent for processing and its declared value |
 | `incoming` | `/supplier-dc-in/` | SDCIN | Receives against outward quantities, records supplier labour and creates a payable |
@@ -126,7 +126,19 @@ flowchart LR
 
 The company assigns the internal JO number. Enter the customer’s order number and reference separately. Both fields must be filled in the UI. When no separate reference exists, use the customer’s order number. The API also falls back to the order for a blank reference.
 
-**Choose the raw unit per line.** A job can mix KG and NOS. The saved line keeps its unit during corrections. A historical line without `rawUnit` always follows KG rules, even when the item master says Nos. Never infer the receipt mode from `u`. Changing the item master must not convert old jobs.
+### Returnable items
+
+1. Create the item under **Masters → Items → Returnable items**. The unit is Nos and the price is zero.
+2. Choose **Returnable items** as the receipt type in Job orders. Select the item and enter a positive whole quantity. Multiple returnable lines can share one JO. Use a separate JO for any machining work. The form and API enforce the separation.
+3. Each line stores `rawUnit = RETURNABLE` with `receivedNos = q`. [returnableSource](../src/materials.mjs) produces exactly one source with target `returns` per line. No process, scrap, finished delivery, invoice or payment is generated. No schema migration is needed.
+4. Use **Material & scrap return** to record each batch. The source key identifies the JO line. With 150 trays received and 50 returned, 100 are pending. After the last 100 are returned the line disappears from the pending list and shows Completed in the report. There is no manual closure step. Corrections must preserve earlier returns.
+5. **Job order material status** groups by saved JO ID, even when two orders share a reference. It shows receipt details, delivery DCs, calculated scrap, unmachined balances and return DCs in that order. Returnable JOs only show their receipt and return history. The table, Excel export and report printout share the same row model.
+
+Run `node tests/returnables.cjs --database` after building to exercise both kinds of orders with a shared reference, partial returns, quantity limits, rejected mixed submissions and report ordering.
+
+### Machining receipts
+
+**Choose the raw unit per line.** A machining job can mix KG and NOS. The saved line keeps its unit during corrections. A historical line without `rawUnit` always follows KG rules, even when the item master says Nos. Never infer the receipt mode from `u`. Changing the item master must not convert old jobs.
 
 | Rule | KG | NOS |
 | --- | --- | --- |
@@ -150,9 +162,9 @@ For KG the estimated scrap per piece must be below raw weight per piece. Do not 
 | Try 501 after delivering 1,000 of 1,500 | Reject the quantity. The remaining allowance is 500 |
 | Return 10 Nos unused, 25 kg unused and 20 kg scrap together | Print 10 Nos and 45 kg separately. Never add pieces to weights |
 
-### State transitions
+### Machining state transitions
 
-1. Saving a JO creates delivery and scrap sources per line. While open, scrap can be returned only up to the amount generated by saved deliveries, less previous scrap returns. The database’s planned scrap capacity alone is insufficient for this check.
+1. Saving a machining JO creates delivery and scrap sources per line. While open, scrap can be returned only up to the amount generated by saved deliveries, less previous scrap returns. The database’s planned scrap capacity alone is insufficient for this check.
 2. In **Delivery challan**, save or clear the current draft before clicking **Close JO** on the relevant order. Closure applies to all its lines. Review the amounts, including prior returns.
 3. Closing stops more deliveries. It creates a return source for each positive unused balance. The job’s existing DCs remain invoiceable. Material and scrap can be returned together or separately over time.
 4. Reopening removes pending unused sources. Once any unmachined material has been returned, reopening is blocked. An open job can be corrected within its existing line structure.
