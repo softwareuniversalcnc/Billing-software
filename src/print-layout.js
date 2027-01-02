@@ -103,8 +103,8 @@ function paper(r, saved) {
   const reference = !out && !unused;
   const valued = returns && r.picked.some(x=>x.returnable && x.materialPaise);
   const columns = ['S.No', ...(reference ? [sale ? 'PO & Date' : lab ? 'Ref. No.' : 'Order / Ref.'] : []),
-    lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC',...(sale ? [] : [valued ? 'Type' : 'Process']),'Qty',
-    ...(valued ? ['Rate (₹)','Material value (₹)'] : returns ? ['Unit','Type'] : [bill ? 'Rate per unit' : 'Material rate','Amount (₹)'])];
+    lab ? 'Description / Our DC' : 'Description of Goods','HSN / SAC',...(sale || valued ? [] : ['Process']),'Qty',
+    ...(valued ? ['Rate (₹)','Material value (₹)'] : returns ? ['Unit'] : [bill ? 'Rate per unit' : 'Material rate','Amount (₹)'])];
   const lines = printLines(r);
   const rows = lines.flatMap((x,i) => {
     const [first,...continued] = dcLists(x.dcNumbers);
@@ -112,10 +112,10 @@ function paper(r, saved) {
       [x.order && 'Ord. No: '+esc(x.order), x.refNo && 'Ref. No: '+esc(x.refNo)].filter(Boolean).join('<br>') || '—';
     const unit = esc(x.u || '');
     const cells = [i+1,...(reference ? [ref] : []),esc(x.item)+(first ? '<br>'+first : ''),esc(x.hsn || '—'),
-      ...(sale ? [] : [valued ? (x.returnable ? 'Returnable' : x.unmachined ? 'Unmachined' : 'Scrap') : x.returnable ? '—' : esc(x.process)]), x.q + (returns && !valued ? '' : ' '+unit),
+      ...(sale || valued ? [] : [x.returnable ? '—' : esc(x.process)]), x.q + (returns && !valued ? '' : ' '+unit),
       ...(valued ? (x.returnable && x.materialPaise ?
         [money(x.materialPaise/100).slice(1),money(returnableMaterialValue([x])).slice(1)] : ['—','—']) :
-        returns ? [unit,x.returnable ? 'Returnable' : x.unmachined ? 'Unmachined material' : /scrap$/i.test(x.ref) ? 'Scrap' : 'Material'] :
+        returns ? [unit] :
         [money(x.r).slice(1),money(x.r*x.q).slice(1)])];
     const render = values => '<tr>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
     if (lab && x.charges.size > 1) {
@@ -155,9 +155,11 @@ function paper(r, saved) {
   const foot = `<div class="pair printSummary"><div>${bill ? '<b><u>Amount in words</u></b><br>Rupees '+amountWords(total) :
       returns ? '<b>Material / scrap returned</b><br>Customer-owned goods. No sale involved.' : note}</div><div>${summary.map(([key,v])=>
       row(key+'<span>'+(returns ? v : (key==='Round off' && v>0 ? '+' : '')+money(v).slice(1))+'</span>')).join('')}</div></div>`;
-  const widths = sale ? [5,16,33,10,10,12,14] :
+  const widths = valued ? [5,16,29,10,12,12,16] :
+    returns ? [5,16,29,12,16,12,10] :
+    sale ? [5,16,33,10,10,12,14] :
     reference ? [5,16,21,10,12,10,12,14] : [5,29,11,15,11,14,15];
-  const template = (part,last) => `<div class="sheet tradeSheet"><div class=copy></div>${head}
+  const template = (part,last) => `<div class="sheet tradeSheet${returns && !valued ? ' unitReturn' : ''}"><div class=copy></div>${head}
     <div class=printItems><table><colgroup>${widths
       .map(w=>'<col class=width'+w+'>').join('')}</colgroup><thead><tr>${columns.map(c=>'<th>'+c+'</th>').join('')}</tr></thead>
     <tbody>${part.join('')}<tr class=space>${columns.map((c,i)=>'<td>'+(i===(reference?2:1)?'E &amp; O.E.'+(lab?'<br>'+note:''):'')+'</td>').join('')}</tr></tbody></table></div>

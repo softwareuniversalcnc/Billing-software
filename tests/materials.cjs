@@ -88,7 +88,8 @@ async function test(browser,width,nos=false) {
     await fill('b'+raw,nos?30:37.5); await p.click('#t'+raw);
     await fill('b'+scrap,nos?38.5:387.5); await p.click('#t'+scrap);
     assert.equal((await save()).picked.length,2);
-    assert.match(await p.innerText('.sheet'),/Unmachined/);
+    assert.deepEqual(await p.locator('dialog .sheet .printItems tbody tr:not(.space) td:last-child').allTextContents().then(units=>units.map(u=>u.toLowerCase()).sort()),
+      nos ? ['kg','nos'] : ['kg','kg']);
     if(nos) assert.match(await p.innerText('.sheet .sign'),/30 Nos · 38.5 kg/);
     await go('returns');
     assert.equal(await index(),-1);

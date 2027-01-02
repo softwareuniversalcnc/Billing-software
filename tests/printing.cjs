@@ -99,7 +99,10 @@ async function check(browser,width) {
       }
       if(kind==='sales')assert.match(t,/KC\/401-B\s+15\/12\/2026/);
       if(kind==='out')assert(!/Order \/ Ref|WO\/|Job ref/.test(t));
-      if(kind==='returns')assert(t.includes('57.5 kg'));
+      if(kind==='returns'){
+        assert.deepEqual(headings,['S.No','Order / Ref.','Description of Goods','HSN / SAC','Process','Qty','Unit']);
+        assert(t.includes('57.5 kg'));
+      }
       if(kind==='delivery')assert.equal((t.match(/Ref. No:/g)||[]).length,1);
       if(kind==='long'){
         assert(await p.locator('dialog .tradeSheet').count()>1);

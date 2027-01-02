@@ -61,7 +61,9 @@ async function run(browser,width) {
       await p.click('#t'+i);
       const dc=await save();
       assert.equal(dc.k,'returns');
-      assert.match(await p.innerText('.sheet'),/Returnable/);
+      assert.deepEqual(await p.locator('dialog .sheet .printItems th').allTextContents(),
+        ['S.No','Order / Ref.','Description of Goods','HSN / SAC','Qty','Rate (₹)','Material value (₹)']);
+      assert.match(await p.innerText('.sheet .printItems'),/Blue tray/);
       assert.equal(dc.total,0);
       assert.equal(dc.picked[0].materialPaise,10000);
       assert.match(await p.innerText('.sheet .sign'),q===50 ? /₹5,000.00/ : /₹10,000.00/);
