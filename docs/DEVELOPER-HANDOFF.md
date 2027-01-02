@@ -128,10 +128,10 @@ The company assigns the internal JO number. Enter the customer’s order number 
 
 ### Returnable items
 
-1. Create the item under **Masters → Items → Returnable items**. The unit is Nos and the price is zero.
+1. Create the item under **Masters → Items → Returnable items**. The unit is Nos. Set a positive price per piece in rupees with up to two decimal places. For older unpriced items, set this before recording another return.
 2. Choose **Returnable items** as the receipt type in Job orders. Select the item and enter a positive whole quantity. Multiple returnable lines can share one JO. Use a separate JO for any machining work. The form and API enforce the separation.
 3. Each line stores `rawUnit = RETURNABLE` with `receivedNos = q`. [returnableSource](../src/materials.mjs) produces exactly one source with target `returns` per line. No process, scrap, finished delivery, invoice or payment is generated. No schema migration is needed.
-4. Use **Material & scrap return** to record each batch. The source key identifies the JO line. With 150 trays received and 50 returned, 100 are pending. After the last 100 are returned the line disappears from the pending list and shows Completed in the report. There is no manual closure step. Corrections must preserve earlier returns.
+4. Saving a new returnable JO opens **Material & scrap return**. Each JO line snapshots the master rate in integer paise (`materialPaise`). Each DC stores that rate, falling back to the current master for legacy sources without a price. The printout sums only the quantities on this DC multiplied by their rates. A batch of 50 at ₹100 prints ₹5,000. Labour and ledger values stay zero. The source key identifies the JO line. With 150 trays received and 50 returned, 100 are pending. After the last 100 are returned the line disappears from the pending list and shows Completed in the report. There is no manual closure step. Corrections must preserve earlier returns.
 5. **Job order material status** groups by saved JO ID, even when two orders share a reference. It shows receipt details, delivery DCs, calculated scrap, unmachined balances and return DCs in that order. Returnable JOs only show their receipt and return history. The table, Excel export and report printout share the same row model.
 
 Run `node tests/returnables.cjs --database` after building to exercise both kinds of orders with a shared reference, partial returns, quantity limits, rejected mixed submissions and report ordering.

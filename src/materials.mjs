@@ -2,9 +2,20 @@ export function mixedReceipt(lines) {
   return lines.some(x=>x.rawUnit === 'RETURNABLE') && lines.some(x=>x.rawUnit !== 'RETURNABLE');
 }
 
+// Transport values are integer paise, separate from labour and ledger amounts.
+export function returnableRatePaise(master) {
+  const value = Number(master?.[5]);
+  const paise = Math.round(value * 100);
+  return Number.isSafeInteger(paise) && paise > 0 && value === paise / 100 ? paise : 0;
+}
+
+export function returnableMaterialValue(lines) {
+  return lines.reduce((sum,x)=>sum+(x.returnable || x.rawUnit==='RETURNABLE' ? (x.materialPaise || 0)*x.q : 0),0)/100;
+}
+
 // Returnables have a single counted balance and never produce a machining source.
 export function returnableSource(line, f, jobLine) {
-  return {k:'returns', returnable:true, jobLine, item:line.item, q:line.q, u:'Nos', r:0,
+  return {k:'returns', returnable:true, materialPaise:line.materialPaise, jobLine, item:line.item, q:line.q, u:'Nos', r:0,
     hsn:line.hsn || '—', customerOrder:f.order, customerRef:f.ref, ref:f.order + ' · Returnable'};
 }
 

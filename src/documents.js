@@ -12,7 +12,7 @@ function itemRows() {
     src.map((x,i) => {
       const id = d.items.find(m => m[0] === x.item)?.[6];
       const refs = [...new Set([x.origin, x.customerOrder || x.ref, x.customerRef].filter(Boolean))];
-      const detail = [id && 'IT-' + id, x.returnable && (x.q+' received · '+(x.q-x.left)+' returned'), !one('sales') && x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
+      const detail = [id && 'IT-' + id, x.returnable && (x.q+' received · '+(x.q-x.left)+' returned · '+(x.materialPaise ? money(x.materialPaise/100)+' each' : 'Set price in Masters → Items')), !one('sales') && x.process, one('sales') && money(x.r) + ' / ' + x.u].filter(Boolean);
       const label = esc(x.item + ' · ' + x.origin + (one('returns') ? ' · '+x.u : ''));
       return [
         one('delivery') ? '<b>'+esc(x.item)+'</b><br><small>'+esc(detail.join(' · '))+'</small>' :
@@ -189,7 +189,7 @@ function draft() {
           x.q +
           ' ' +
           esc(x.u) +
-          (one('returns') ? '' : '<strong>' + money(x.q * x.r) + '</strong>') +
+          (x.returnable ? '<strong>'+money(returnableMaterialValue([x]))+'</strong>' : one('returns') ? '' : '<strong>' + money(x.q * x.r) + '</strong>') +
           '</span></div>',
       )
       .join('');

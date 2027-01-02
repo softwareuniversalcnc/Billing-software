@@ -22,6 +22,11 @@ async function run(browser,width) {
     await p.fill('#f0','Blue tray');
     await p.selectOption('#f1','Returnable items');
     assert.equal(await p.inputValue('#f2'),'Nos');
+    for (const invalid of ['', '0', '0.001']) {
+      await p.fill('#f5', invalid);
+      assert.equal(await p.$eval('#f5', el=>el.checkValidity()), false);
+    }
+    await p.fill('#f5','100');
     await p.click('form footer .primary');
     await p.waitForFunction(()=>d.items.some(m=>m[0]==='Blue tray') && !document.body.inert);
     await go('jobs');
@@ -37,12 +42,14 @@ async function run(browser,width) {
     await p.click('#entry button[data-action^=addLine]');
     assert.equal(await p.inputValue('#rawUnit'),'RETURNABLE');
     assert(await p.isDisabled('#rawUnit'));
-    const job=await save();
+    await p.click('form footer .primary');
+    await p.waitForFunction(()=>document.querySelector('#body .scroll') && d.log[0].k==='jobs' && src.some(x=>x.returnable));
+    const job=await p.evaluate(()=>d.log[0]);
+    assert.equal(job.picked[0].materialPaise,10000);
     assert.equal(job.total,0);
     assert.equal(job.picked[0].q,150);
     assert.deepEqual(await p.evaluate(id=>d.sources.filter(x=>x.originId===id).map(x=>x.k),job.id),['returns']);
-    assert.doesNotMatch(await p.innerText('dialog'),/Create delivery challan/);
-    await p.click('dialog button:has-text("Open material")');
+    assert.match(await p.innerText('main'),/saved ·/);
     await p.waitForSelector('#body input[id^=b]');
     const index=()=>p.evaluate(id=>src.findIndex(x=>x.originId===id),job.id);
     const send=async(q,left)=>{
@@ -55,9 +62,19 @@ async function run(browser,width) {
       const dc=await save();
       assert.equal(dc.k,'returns');
       assert.match(await p.innerText('.sheet'),/Returnable/);
+      assert.equal(dc.total,0);
+      assert.equal(dc.picked[0].materialPaise,10000);
+      assert.match(await p.innerText('.sheet .sign'),q===50 ? /₹5,000.00/ : /₹10,000.00/);
+      assert.match(await p.innerText('.sheet .printItems'),/100\.00/);
       return dc;
     };
     const partial=await send(50,100);
+    await go('items');
+    await p.click('tr:has-text("Blue tray") button:has-text("Edit")');
+    assert.equal(await p.inputValue('#f5'),'100');
+    await p.fill('#f5','115.25');
+    await p.click('form footer .primary');
+    await p.waitForFunction(()=>d.items.some(m=>m[0]==='Blue tray' && +m[5]===115.25) && !document.body.inert);
     for(const key of ['delivery','invoice']){
       await go(key);
       assert.equal(await index(),-1);
@@ -92,6 +109,9 @@ async function run(browser,width) {
       await save();
       await go('returns');
       assert.equal(await p.evaluate(id=>d.log.find(r=>r.id===id).picked[0].customerOrder,partial.id),'TRAY-CORRECTED');
+      await p.click(phone?'#phoneHead [aria-label="Saved records"]':'main [data-action^=historyList]');
+      await p.click('dialog tr:has-text("'+partial.f.no+'") button:has-text("View")');
+      assert.match(await p.innerText('.sheet .sign'),/₹5,000\.00/);
       await report(false);
     }
     if (process.argv.includes('--database')) {

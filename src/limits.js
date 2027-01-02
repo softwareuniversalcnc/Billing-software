@@ -127,6 +127,7 @@ listen(document,
 );
 function validLine() {
   if (one('jobs') && val('rawUnit') === 'RETURNABLE') {
+    if (val('returnItem') && !current().materialPaise) return warnEntry('Set the price per piece in Masters → Items.');
     if (!val('returnItem')) return warnEntry('Choose a returnable item first.');
     if (!Number.isSafeInteger(N('returnQty')) || N('returnQty') <= 0)
       return rejectEntry($('#returnQty'), 'Enter a whole number greater than zero.');
@@ -190,6 +191,8 @@ function validDocument() {
     incoming: 'out',
   };
   for (const row of picked) {
+    if ((row.returnable || row.rawUnit === 'RETURNABLE') && !row.materialPaise)
+      return warnEntry('Set the price per piece for '+row.item+' in Masters → Items.');
     if (!Number.isFinite(row.q) || row.q <= 0)
       return warnEntry('Enter a quantity or amount greater than zero.');
     if (!cash && isPieces(row.u) && !Number.isSafeInteger(row.q))

@@ -7,6 +7,11 @@ export function jobUpdate(data, job) {
   if (previous.closed) fail('Reopen the job before editing.');
   if (job.picked.some((x,i) => (x.rawUnit ?? 'KG') !== (previous.picked[i].rawUnit ?? 'KG')))
     fail('Keep the original raw material unit on a saved job.');
+  job.picked.forEach((x,i)=>{
+    const old = previous.picked[i];
+    if (x.rawUnit === 'RETURNABLE' && x.item === old.item && old.materialPaise)
+      x.materialPaise = old.materialPaise;
+  });
   const { f } = job;
   const affected = new Map(), sources = new Map();
   const items = new Map(data.items.map(m => [m[0], m]));
@@ -32,7 +37,7 @@ export function jobUpdate(data, job) {
     if (!x) fail('Cannot identify the original job line. No records were changed.');
     if (s.returnable) {
       if (used(s.key) && s.item !== x.item) fail('Keep the original item after a return.');
-      remember({...s, date:f.date, party:f.who, item:x.item, q:x.q, hsn:x.hsn || '—',
+      remember({...s, materialPaise:x.materialPaise, date:f.date, party:f.who, item:x.item, q:x.q, hsn:x.hsn || '—',
         customerOrder:f.order, customerRef:f.ref, ref:f.order+' · Returnable'});
       continue;
     }
@@ -57,7 +62,9 @@ export function jobUpdate(data, job) {
       if (!parent) return;
       const original = data.sources.find(s => s.key === x.key);
       const left = +(parent.q - (original.q - (x.left ?? original.q))).toFixed(6);
+      const originalRate = x.materialPaise;
       Object.assign(x, parent, { q: x.q, left });
+      if (parent.returnable) x.materialPaise = originalRate;
       if (r.k !== 'delivery') return;
       const targets = (outputs.get(r.id) || []).filter(y => y.k === 'invoice');
       const target = targets.find(y => y.jobOrderLineKey === x.key || y.dcLine === i)

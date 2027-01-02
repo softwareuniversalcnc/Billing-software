@@ -46,7 +46,9 @@ function massGrid(rows) {
     '<div><dt>' + label + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>';
 }
 function jobFigures(x) {
-  if (x.rawUnit === 'RETURNABLE') return '';
+  if (x.rawUnit === 'RETURNABLE') return !x.item ? '' : x.materialPaise ?
+    massGrid([['Price per piece',money(x.materialPaise/100)],['Material value',money(returnableMaterialValue([x]))]]) :
+    '<p class="hint">Set the price per piece in Masters → Items before saving.</p>';
   const m = materialBalance(x, x.q);
   if (x.rawUnit === 'NOS') return massGrid([
     ['Received',receivedText(x)], ['Finished pieces',rawText(x,x.q)],

@@ -215,11 +215,13 @@ function masters(i = -1) {
       if (counted) {
         $('#f2').value = 'Nos';
         $('#f2').dispatchEvent(new Event('change',{bubbles:true}));
-        $('#f5').value = '0';
       }
       $('#f2').disabled = counted;
-      $('#f5').closest('label').hidden = counted;
-      $('#f5').disabled = counted;
+      const price = $('#f5');
+      price.closest('label').firstChild.textContent = counted ? 'Price per piece (₹)' : 'Price per unit (₹)';
+      price.required = counted;
+      price.min = counted ? '0.01' : '0';
+      price.step = counted ? '0.01' : 'any';
     };
     $('#f1').onchange();
   }
@@ -472,7 +474,7 @@ function refresh() {
   const stock = one('delivery','returns') ? materialBook(d) : d;
   src = stock.sources
     .filter((x) => x.k == k && x.party == party)
-    .map((x) => ({ ...x, left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
+    .map((x) => ({ ...x, ...(x.returnable && !x.materialPaise ? {materialPaise:returnableRatePaise(d.items.find(m=>m[0]===x.item))} : {}), left: +(x.q - (d.used[x.key] || 0)).toFixed(6) }))
     .filter((x) => x.left > 0 && !lines.some((y) => y.key == x.key));
   if (flow) {
     billRows(stock);
@@ -587,8 +589,8 @@ function entry() {
     $('#lines').innerHTML = lines.length > 1 ? table('Job line|Item|Pieces|', lines.map((line,i) =>
       [i+1, esc(line.finished || line.item), line.q, i === jobLine ? 'Editing' : btn('Edit', 'job-line:' + i, 'link')])) : '';
   } else if (one('jobs') && lines[0]?.rawUnit === 'RETURNABLE') {
-    $('#lines').innerHTML = table('Returnable item|Received|', lines.map((x,i) =>
-      [esc(x.item), x.q+' Nos', btn('Remove','remove-line:'+i,'link')]));
+    $('#lines').innerHTML = table('Returnable item|Received|Material value|', lines.map((x,i) =>
+      [esc(x.item), x.q+' Nos',money(returnableMaterialValue([x])), btn('Remove','remove-line:'+i,'link')]));
   } else $('#lines').innerHTML = lines.length
     ? table(
         'Added item|Qty|Value|',
@@ -606,8 +608,11 @@ function entry() {
 function current() {
   if (one('jobs') && val('rawUnit') === 'RETURNABLE') {
     const item = val('returnItem'), q = N('returnQty');
+    const masterItem = d.items.find(m=>m[0]===item);
+    const saved = d.log[updating]?.picked[jobLine];
+    const materialPaise = (saved?.item === item && saved.materialPaise) || returnableRatePaise(masterItem);
     return {item, rawUnit:'RETURNABLE', receivedNos:q, q, u:'Nos', r:0, weight:0, raw:0, scrap:0,
-      hsn:d.items.find(m=>m[0]===item)?.[3]};
+      materialPaise, hsn:masterItem?.[3]};
   }
   let item = val('item'),
     m = d.items.find((x) => x[0] == item);
@@ -685,9 +690,14 @@ function calc() {
   }
   if (!flow && !one('opening')) $('form footer .primary').disabled = !picked.length;
   if (tax) return;
+  if (one('returns') && picked.some(line=>line.returnable)) {
+    $('#amount').innerHTML = row('<b>Returnable material value</b><span class=total>'+money(returnableMaterialValue(picked))+'</span>');
+    return;
+  }
   if (one('jobs') && (picked.length ? picked.every(line=>line.rawUnit==='RETURNABLE') : x.rawUnit==='RETURNABLE')) {
     $('#amount').innerHTML = row('<b>Returnable items received</b><span class=total>' +
-      picked.reduce((n,line)=>n+line.q,0)+' Nos</span>');
+      picked.reduce((n,line)=>n+line.q,0)+' Nos</span>')+
+      row('<b>Material value</b><span class=total>'+money(returnableMaterialValue(picked))+'</span>');
     return;
   }
   $('#amount').innerHTML =
@@ -844,6 +854,19 @@ async function save(e) {
       1,
     );
   if (!(await persist())) return;
+  if (one('jobs') && rec.picked[0].rawUnit === 'RETURNABLE') {
+    go('returns');
+    const body = $('#body');
+    if (body) {
+      const message = document.createElement('p');
+      message.className = 'balance';
+      message.setAttribute('role','status');
+      message.textContent = rec.f.no+' saved · '+rec.f.who+
+        (val('who') === rec.f.who ? ' · Select items to return now or later.' : ' · Switch customer after finishing your current draft.');
+      body.before(message);
+    }
+    return;
+  }
   start();
   preview(rec, true);
 }

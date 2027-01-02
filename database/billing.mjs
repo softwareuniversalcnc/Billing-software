@@ -1,4 +1,4 @@
-import { materialBook, changeJobStatus, returnableSource, mixedReceipt } from '../src/materials.mjs';
+import { materialBook, changeJobStatus, returnableSource, mixedReceipt, returnableRatePaise } from '../src/materials.mjs';
 import { nextSerial } from '../src/numbering.mjs';
 import { jobUpdate } from '../src/job-update.mjs';
 import { randomUUID } from 'node:crypto';
@@ -294,6 +294,8 @@ async function documentChanges(tx, record, masters, prefs, commands) {
           Number.isSafeInteger(x.q) && x.q > 0 && x.q === x.receivedNos &&
           !x.process && !x.finished && x.scrap === 0 && x.weight === 0 && x.raw === 0 && x.r === 0,
           'Select a returnable item and enter a whole number received.');
+        x.materialPaise = returnableRatePaise(item);
+        check(x.materialPaise > 0 && Number.isSafeInteger(x.materialPaise * x.q), 'Check the returnable item price and quantity.');
         x.hsn = item[3];
         continue;
       }
@@ -423,6 +425,10 @@ async function documentChanges(tx, record, masters, prefs, commands) {
       seen.add(x.key);
       const { remaining, ...canonical } = a;
       Object.assign(x, canonical, { q: x.q, r: x.r, left: remaining / 1e6 });
+      if (k === 'returns' && a.returnable) {
+        x.materialPaise = a.materialPaise || returnableRatePaise(master?.values);
+        check(x.materialPaise > 0 && Number.isSafeInteger(x.materialPaise * x.q), 'Set a valid price per piece in Masters → Items.');
+      }
     } else {
       check(
         ['orders', 'jobs', 'out', 'store', 'sales', 'purchase', 'opening'].includes(k) || unused,
@@ -527,8 +533,12 @@ export async function saveWorkspace(db, input) {
               row[2] &&
               (!old || JSON.parse(old.details)[6] === row[6]),
           );
-          if (row[1] === 'Returnable items') check(row[2] === 'Nos' && +row[5] === 0,
-            'Returnable items are counted in Nos and have no charge.');
+          if (row[1] === 'Returnable items') {
+            const unchangedLegacy = old && JSON.parse(old.details)[1] === row[1] &&
+              +JSON.parse(old.details)[5] === 0 && +row[5] === 0;
+            check(row[2] === 'Nos' && (returnableRatePaise(row) || unchangedLegacy),
+              'Enter the returnable price per piece in rupees and paise.');
+          }
           cents(+row[5]);
           prefs.nextItem = Math.max(prefs.nextItem || 101, row[6] + 1);
         }
