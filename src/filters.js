@@ -198,14 +198,13 @@
       '</div>' +
       fields
         .map(
-          ([name, get]) =>
+          ([name, get, choices]) =>
             '<div><strong>' +
             name +
             '</strong><select aria-label="' +
             name +
             '"><option value="">All</option>' +
-            [...new Set(rows.map(get).filter(Boolean))]
-              .sort()
+            [...new Set([...(choices || []), ...rows.map(get).filter(Boolean).sort()])]
               .map((v) => '<option>' + esc(v) + '</option>')
               .join('') +
             '</select></div>',
@@ -310,7 +309,7 @@
           : 'Name, address, phone or GSTIN',
       fields: items
         ? [
-            ['Category', (r) => r.data[1]],
+            ['Category', (r) => r.data[1], itemCategories],
             ['Unit', (r) => r.data[2]],
           ]
         : process

@@ -121,6 +121,7 @@ const topbar =
   '<p>' +
   P[idx][3] +
   '</p>';
+const itemCategories = ['Sales item', 'Labour charge', 'Consumable', 'Returnable items'];
 let edit = -1;
 function masters(i = -1) {
   window.clearEntryDraft?.();
@@ -148,7 +149,7 @@ function masters(i = -1) {
               one('items')
                 ? [
                     '',
-                    ['Sales item', 'Labour charge', 'Consumable', 'Returnable items'],
+                    itemCategories,
                     ['Nos', 'Kg', 'Litre', 'Metre', 'Set'],
                     '',
                     '',

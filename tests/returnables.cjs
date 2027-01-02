@@ -19,6 +19,12 @@ async function run(browser,width) {
     const layout=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('main,form>section,#returnFields,.registerWrap')]
       .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(el=>el.id||el.className)),[]);
     await go('items');
+    const category = p.locator('select[aria-label="Category"]');
+    const categories = await p.locator('#f1 option').allTextContents();
+    assert(categories.includes('Returnable items'));
+    assert.deepEqual(await category.locator('option').allTextContents(), ['All', ...categories]);
+    await category.selectOption('Returnable items');
+    assert.equal(await p.locator('main>section .scroll tr:visible:has(td)').count(), 0);
     await p.fill('#f0','Blue tray');
     await p.selectOption('#f1','Returnable items');
     assert.equal(await p.inputValue('#f2'),'Nos');
@@ -29,6 +35,9 @@ async function run(browser,width) {
     await p.fill('#f5','100');
     await p.click('form footer .primary');
     await p.waitForFunction(()=>d.items.some(m=>m[0]==='Blue tray') && !document.body.inert);
+    await category.selectOption('Returnable items');
+    assert.equal(await p.locator('main>section .scroll tr:visible:has(td)').count(), 1);
+    assert.match(await p.innerText('main>section .scroll'), /Blue tray/);
     await go('jobs');
     await p.fill('#order','TRAY-150');
     await p.selectOption('#rawUnit','RETURNABLE');
